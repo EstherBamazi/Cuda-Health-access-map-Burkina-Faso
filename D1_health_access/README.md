@@ -3,6 +3,7 @@
 S5 IIAA · GPU Parallel Computing with CUDA. Straight-line distance from every
 populated WorldPop cell to the nearest mapped health facility, on the GPU.
 Proposal: [docs/S5_D1_Proposal_Topic07_Health_Access.pdf](docs/S5_D1_Proposal_Topic07_Health_Access.pdf).
+Team's google drive: https://drive.google.com/drive/folders/1Yb_laREbQgIhLUXbwqcr2uPwxRIXlD91?dmr=1&ec=wgc-drive-globalnav-goto
 
 ## Layout
 
