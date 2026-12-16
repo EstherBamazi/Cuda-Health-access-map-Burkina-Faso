@@ -5,9 +5,9 @@ centre (no resampling, so the population total is unchanged) and projects
 cells and facilities to a Transverse Mercator centred on 1.5 deg W (metres,
 float32). Writes one .npz that the distance / histogram kernels read.
 
-Usage (from this folder):
-    python prepare.py --grid 1km
-    python prepare.py --grid 100m
+Usage (from the repo root):
+    python src/prepare.py --grid 1km
+    python src/prepare.py --grid 100m
 """
 
 import argparse
@@ -19,13 +19,13 @@ import numpy as np
 import rasterio
 from rasterio.warp import transform as warp_transform
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent  # repo root
 GRIDS = {
-    "1km": ROOT / "worldpop_bfa_2020" / "bfa_ppp_2020_1km_Aggregated.tif",
-    "100m": ROOT / "worldpop_bfa_2020" / "bfa_ppp_2020.tif",
+    "1km": ROOT / "data" / "worldpop" / "bfa_ppp_2020_1km_Aggregated.tif",
+    "100m": ROOT / "data" / "worldpop" / "bfa_ppp_2020.tif",
 }
-FACILITIES = ROOT / "hotosm_bfa_health_facilities" / "facilities_all_20261204.csv"
-OUT_DIR = ROOT / "prepared"
+FACILITIES = ROOT / "data" / "facilities" / "facilities_all_20261204.csv"
+OUT_DIR = ROOT / "data" / "prepared"
 
 LON_0 = -1.5
 TM = f"+proj=tmerc +lat_0=0 +lon_0={LON_0} +k=1 +x_0=500000 +y_0=0 +datum=WGS84 +units=m +no_defs"

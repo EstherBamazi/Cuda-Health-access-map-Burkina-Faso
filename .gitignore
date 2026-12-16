@@ -1,0 +1,27 @@
+# ---- Python / tools ----
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.idea/
+.vscode/
+
+# ---- Data: shared through Drive, not git ----
+# GitHub refuses files over 100 MB (bfa_ppp_2020.tif is 149.5 MB).
+# Only the small inputs are committed: the facilities and the prepared 1 km grid.
+data/*
+!data/README.md
+!data/facilities/
+!data/prepared/
+data/prepared/*
+!data/prepared/prepared_1km.npz
+*.tif
+*.tiff
+
+# ---- QGIS / Office temp files ----
+*.qgz~
+*.qgs~
+*.backup.qgz
+~$*
+
+# extra datasets stay local except what is already tracked

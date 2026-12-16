@@ -1,8 +1,8 @@
 [project]
-name = "d1-health-access"
+name = "cuda-health-access-bf"
 version = "0.1.0"
 description = "S5 IIAA GPU project, Topic 07: health-facility access in Burkina Faso"
-requires-python = ">=3.13"
+requires-python = ">=3.11"
 dependencies = [
     "numpy<2.5",
     "rasterio>=1.5.2",

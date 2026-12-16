@@ -1,25 +1,22 @@
-"""
-Nearest health facility distance on the GPU (Numba CUDA).
-Part owner: BAMAZI Yesuwaba Esther. Reviewer: KABORE Cedric.
+"""GPU distance kernels: one thread per cell, nearest facility.
+Naive version (global memory) and tiled version (256 facilities per block in
+shared memory, cuda.syncthreads(), min-reduction, sqrt at the end, km).
+
+Owner: Esther · Reviewer: Cédric
+Input: data/prepared/prepared_<grid>.npz (written by src/prepare.py),
+       keys cell_x, cell_y, fac_x, fac_y (float32, metres, TM 1.5 W).
 
 Interface for the team
 ----------------------
-    from distance_kernel import nearest_distance_km
+    from distance_kernels import nearest_distance_km, load_prepared
+    d = load_prepared("1km")
+    d_km = nearest_distance_km(d["cell_x"], d["cell_y"], d["fac_x"], d["fac_y"])
 
-    d_km = nearest_distance_km(cell_x, cell_y, fac_x, fac_y)
+Output: float32 array, one distance in KM per cell, same order as cell_x.
+Options: method="tiled" (default) or "naive"; batch=int for the 100 m grid.
 
-Inputs : 1D arrays, projected coordinates in METRES (Rayan's projection,
-         Transverse Mercator centred on 1.5 W). Cast to float32 inside.
-         cell_x, cell_y : N populated cell centres
-         fac_x,  fac_y  : M facilities
-Output : float32 array of length N, distance in KM to the nearest facility.
-
-Options: method="tiled" (default, shared memory) or "naive" (global memory),
-         batch=None (all cells at once) or an int to process cells in chunks.
-
-Pattern (Tutorial 2 tiling): one thread per cell. Each block loads TILE
-facilities into shared memory, syncthreads, every thread keeps the smallest
-squared distance, syncthreads before the next tile. sqrt only once at the end.
+Run:  python src/distance_kernels.py              -> self tests
+      python src/distance_kernels.py --grid 1km   -> distances + timing table
 """
 import math
 import time
@@ -189,7 +186,14 @@ def print_table(rows, numpy_ms=None):
 
 # ---------------------------------------------------------------- self test ---
 
-if __name__ == "__main__":
+def load_prepared(grid="1km", root=None):
+    """Load data/prepared/prepared_<grid>.npz written by src/prepare.py."""
+    from pathlib import Path
+    root = Path(root) if root else Path(__file__).resolve().parents[1]
+    return np.load(root / "data" / "prepared" / f"prepared_{grid}.npz")
+
+
+def _self_test():
     rng = np.random.default_rng(0)
     # sizes chosen so N and M are NOT multiples of TILE (edge cases)
     N, M = 3_001, 517
@@ -237,3 +241,22 @@ def check_against_cpu(cell_x, cell_y, fac_x, fac_y, cpu_km, rtol=1e-5):
     print(f"1 km grid: {'OK' if ok else 'FAILED'}, N={len(gpu_km)}, "
           f"max abs diff {abs(gpu_km[worst] - cpu_km[worst]):.3e} km at cell {worst}")
     return ok
+
+
+if __name__ == "__main__":
+    import argparse
+    p = argparse.ArgumentParser()
+    p.add_argument("--grid", choices=["1km", "100m"], help="run on prepared data")
+    p.add_argument("--batch", type=int, default=None)
+    a = p.parse_args()
+    if a.grid is None:
+        _self_test()
+    else:
+        d = load_prepared(a.grid)
+        km = nearest_distance_km(d["cell_x"], d["cell_y"], d["fac_x"], d["fac_y"], batch=a.batch)
+        from pathlib import Path
+        dest = Path(__file__).resolve().parents[1] / "data" / "prepared" / f"distances_{a.grid}.npy"
+        np.save(dest, km)
+        print(f"{len(km)} cells, {len(d['fac_x'])} facilities, "
+              f"min {km.min():.2f} km, max {km.max():.2f} km -> {dest.name}")
+        print_table(time_kernels(d["cell_x"], d["cell_y"], d["fac_x"], d["fac_y"]))
