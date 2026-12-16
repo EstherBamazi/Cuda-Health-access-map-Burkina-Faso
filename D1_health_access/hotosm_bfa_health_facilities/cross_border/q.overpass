@@ -1,0 +1,6 @@
+[out:json][timeout:180];
+(
+  nwr["amenity"~"^(hospital|clinic|doctors)$"](9.0,-6.0,15.5,2.8);
+  nwr["healthcare"~"^(hospital|clinic|centre|doctor)$"](9.0,-6.0,15.5,2.8);
+);
+out center tags;

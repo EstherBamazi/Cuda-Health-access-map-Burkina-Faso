@@ -1,0 +1,880 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T10:48:58Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "relation",
+  "id": 6517878,
+  "bounds": {
+    "minlat": 9.3142946,
+    "minlon": 2.6021066,
+    "maxlat": 9.3148488,
+    "maxlon": 2.6026094
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 238317300,
+      "role": "outer",
+      "geometry": [
+         { "lat": 9.3145281, "lon": 2.6022970 },
+         { "lat": 9.3146480, "lon": 2.6023668 },
+         { "lat": 9.3146844, "lon": 2.6023029 },
+         { "lat": 9.3146989, "lon": 2.6022767 },
+         { "lat": 9.3147117, "lon": 2.6022545 },
+         { "lat": 9.3148488, "lon": 2.6023343 },
+         { "lat": 9.3148117, "lon": 2.6023998 },
+         { "lat": 9.3148436, "lon": 2.6024184 },
+         { "lat": 9.3147978, "lon": 2.6024994 },
+         { "lat": 9.3147658, "lon": 2.6024808 },
+         { "lat": 9.3146929, "lon": 2.6026094 },
+         { "lat": 9.3145996, "lon": 2.6025551 },
+         { "lat": 9.3145734, "lon": 2.6026014 },
+         { "lat": 9.3143707, "lon": 2.6024834 },
+         { "lat": 9.3143985, "lon": 2.6024344 },
+         { "lat": 9.3142946, "lon": 2.6023738 },
+         { "lat": 9.3143213, "lon": 2.6023266 },
+         { "lat": 9.3142972, "lon": 2.6023126 },
+         { "lat": 9.3143963, "lon": 2.6021377 },
+         { "lat": 9.3144204, "lon": 2.6021517 },
+         { "lat": 9.3144460, "lon": 2.6021066 },
+         { "lat": 9.3145889, "lon": 2.6021898 },
+         { "lat": 9.3145783, "lon": 2.6022081 },
+         { "lat": 9.3145638, "lon": 2.6022344 },
+         { "lat": 9.3145281, "lon": 2.6022970 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 238317335,
+      "role": "inner",
+      "geometry": [
+         { "lat": 9.3145498, "lon": 2.6024812 },
+         { "lat": 9.3145785, "lon": 2.6024305 },
+         { "lat": 9.3145209, "lon": 2.6023970 },
+         { "lat": 9.3144922, "lon": 2.6024477 },
+         { "lat": 9.3145498, "lon": 2.6024812 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "hospital",
+    "building": "yes",
+    "healthcare": "hospital",
+    "name": "Hopital du Militaire",
+    "name:fr": "Hôpital chinois",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 7763272,
+  "bounds": {
+    "minlat": 9.4320334,
+    "minlon": -0.8671450,
+    "maxlat": 9.4323917,
+    "maxlon": -0.8668265
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 543063579,
+      "role": "outer",
+      "geometry": [
+         { "lat": 9.4323623, "lon": -0.8671450 },
+         { "lat": 9.4323917, "lon": -0.8668690 },
+         { "lat": 9.4322178, "lon": -0.8668499 },
+         { "lat": 9.4322199, "lon": -0.8668297 },
+         { "lat": 9.4321899, "lon": -0.8668265 },
+         { "lat": 9.4321884, "lon": -0.8668411 },
+         { "lat": 9.4320634, "lon": -0.8668274 },
+         { "lat": 9.4320334, "lon": -0.8671090 },
+         { "lat": 9.4323623, "lon": -0.8671450 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 543063578,
+      "role": "inner",
+      "geometry": [
+         { "lat": 9.4322777, "lon": -0.8670482 },
+         { "lat": 9.4322886, "lon": -0.8669472 },
+         { "lat": 9.4321259, "lon": -0.8669291 },
+         { "lat": 9.4321149, "lon": -0.8670301 },
+         { "lat": 9.4322777, "lon": -0.8670482 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "Tamale Technical University Hospital",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 7903079,
+  "bounds": {
+    "minlat": 10.4664803,
+    "minlon": -4.7795600,
+    "maxlat": 10.4666422,
+    "maxlon": -4.7793464
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 553136476,
+      "role": "outer",
+      "geometry": [
+         { "lat": 10.4666422, "lon": -4.7794327 },
+         { "lat": 10.4665986, "lon": -4.7793464 },
+         { "lat": 10.4665199, "lon": -4.7793875 },
+         { "lat": 10.4665537, "lon": -4.7794544 },
+         { "lat": 10.4665635, "lon": -4.7794738 },
+         { "lat": 10.4666422, "lon": -4.7794327 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 553136477,
+      "role": "outer",
+      "geometry": [
+         { "lat": 10.4665724, "lon": -4.7795234 },
+         { "lat": 10.4665411, "lon": -4.7794696 },
+         { "lat": 10.4664803, "lon": -4.7795062 },
+         { "lat": 10.4665117, "lon": -4.7795600 },
+         { "lat": 10.4665724, "lon": -4.7795234 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 8176008,
+  "bounds": {
+    "minlat": 11.1077370,
+    "minlon": -2.1061054,
+    "maxlat": 11.1106309,
+    "maxlon": -2.1032462
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 575989388,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.1106309, "lon": -2.1050443 },
+         { "lat": 11.1102558, "lon": -2.1057875 },
+         { "lat": 11.1089359, "lon": -2.1057621 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 560058283,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.1106309, "lon": -2.1050443 },
+         { "lat": 11.1102959, "lon": -2.1050694 },
+         { "lat": 11.1098952, "lon": -2.1032985 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 560058284,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.1087674, "lon": -2.1057634 },
+         { "lat": 11.1084029, "lon": -2.1057460 },
+         { "lat": 11.1081936, "lon": -2.1061054 },
+         { "lat": 11.1077778, "lon": -2.1060973 },
+         { "lat": 11.1077370, "lon": -2.1060316 },
+         { "lat": 11.1077699, "lon": -2.1032918 },
+         { "lat": 11.1078252, "lon": -2.1032462 },
+         { "lat": 11.1098952, "lon": -2.1032985 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 575989392,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.1089359, "lon": -2.1057621 },
+         { "lat": 11.1088102, "lon": -2.1057634 },
+         { "lat": 11.1087674, "lon": -2.1057634 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "hospital",
+    "description": "Centre Médical avec Antenne chirurgicale",
+    "healthcare": "hospital",
+    "name": "CMA de Léo",
+    "operator": "Ministère de la Santé du Burkina Faso",
+    "operator:type": "public",
+    "source": "https://www.openstreetmap.org/note/1342322",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 10053631,
+  "bounds": {
+    "minlat": 9.3345254,
+    "minlon": 2.6349117,
+    "maxlat": 9.3371503,
+    "maxlon": 2.6379263
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 244882988,
+      "role": "outer",
+      "geometry": [
+         { "lat": 9.3371503, "lon": 2.6352901 },
+         { "lat": 9.3352063, "lon": 2.6349117 },
+         { "lat": 9.3345254, "lon": 2.6374722 },
+         { "lat": 9.3353084, "lon": 2.6376366 },
+         { "lat": 9.3365910, "lon": 2.6379263 },
+         { "lat": 9.3371503, "lon": 2.6352901 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "hospital",
+    "healthcare": "hospital",
+    "name": "Centre Hospitalier Universitaire Départemental de Borgou - Alibori (CHUD -BA)",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15485724,
+  "bounds": {
+    "minlat": 14.4925418,
+    "minlon": -4.1974519,
+    "maxlat": 14.4940028,
+    "maxlon": -4.1963971
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1150511550,
+      "role": "outer",
+      "geometry": [
+         { "lat": 14.4940028, "lon": -4.1973127 },
+         { "lat": 14.4938171, "lon": -4.1973889 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 208639213,
+      "role": "outer",
+      "geometry": [
+         { "lat": 14.4927428, "lon": -4.1970579 },
+         { "lat": 14.4926777, "lon": -4.1969959 },
+         { "lat": 14.4926335, "lon": -4.1969278 },
+         { "lat": 14.4925920, "lon": -4.1968631 },
+         { "lat": 14.4925418, "lon": -4.1967855 },
+         { "lat": 14.4926153, "lon": -4.1967615 },
+         { "lat": 14.4928858, "lon": -4.1966198 },
+         { "lat": 14.4932473, "lon": -4.1963971 },
+         { "lat": 14.4939358, "lon": -4.1972318 },
+         { "lat": 14.4940028, "lon": -4.1973127 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 207793558,
+      "role": "outer",
+      "geometry": [
+         { "lat": 14.4927428, "lon": -4.1970579 },
+         { "lat": 14.4928462, "lon": -4.1971676 },
+         { "lat": 14.4932878, "lon": -4.1973867 },
+         { "lat": 14.4936363, "lon": -4.1974519 },
+         { "lat": 14.4938171, "lon": -4.1973889 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "health_facility:type": "CSRef",
+    "healthcare": "clinic",
+    "is_in:cercle": "Mopti",
+    "name": "Centre de Santé de Référence de Mopti",
+    "name:en": "Mopti Health Center",
+    "pcode": "ML05R01C000",
+    "source": "survey",
+    "start_date": "1-Jan-2002",
+    "type": "multipolygon",
+    "who:code_csref": "ML05R01",
+    "who:distance": "1",
+    "who:nbre_village": "0"
+  }
+},
+{
+  "type": "relation",
+  "id": 15698176,
+  "bounds": {
+    "minlat": 12.3933713,
+    "minlon": -5.4629075,
+    "maxlat": 12.3950152,
+    "maxlon": -5.4613451
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1160725142,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3934479, "lon": -5.4621771 },
+         { "lat": 12.3933713, "lon": -5.4615946 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725143,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3945659, "lon": -5.4613451 },
+         { "lat": 12.3940828, "lon": -5.4614499 },
+         { "lat": 12.3940522, "lon": -5.4614552 },
+         { "lat": 12.3933713, "lon": -5.4615946 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725145,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3945659, "lon": -5.4613451 },
+         { "lat": 12.3945580, "lon": -5.4614886 },
+         { "lat": 12.3947781, "lon": -5.4615932 },
+         { "lat": 12.3948134, "lon": -5.4615168 },
+         { "lat": 12.3950152, "lon": -5.4616361 },
+         { "lat": 12.3949596, "lon": -5.4617232 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 655180324,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3948479, "lon": -5.4619326 },
+         { "lat": 12.3949596, "lon": -5.4617232 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725132,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3948479, "lon": -5.4619326 },
+         { "lat": 12.3947817, "lon": -5.4620371 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725133,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3947086, "lon": -5.4621259 },
+         { "lat": 12.3947338, "lon": -5.4621383 },
+         { "lat": 12.3947817, "lon": -5.4620371 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725135,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3946104, "lon": -5.4623335 },
+         { "lat": 12.3946445, "lon": -5.4622611 },
+         { "lat": 12.3946576, "lon": -5.4622651 },
+         { "lat": 12.3947086, "lon": -5.4621259 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725128,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3946104, "lon": -5.4623335 },
+         { "lat": 12.3945698, "lon": -5.4624100 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725118,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3945698, "lon": -5.4624100 },
+         { "lat": 12.3944506, "lon": -5.4626795 },
+         { "lat": 12.3944257, "lon": -5.4626715 },
+         { "lat": 12.3944035, "lon": -5.4627144 },
+         { "lat": 12.3944218, "lon": -5.4627345 },
+         { "lat": 12.3943511, "lon": -5.4628498 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725138,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3935003, "lon": -5.4627181 },
+         { "lat": 12.3935259, "lon": -5.4629075 },
+         { "lat": 12.3942446, "lon": -5.4628544 },
+         { "lat": 12.3943511, "lon": -5.4628498 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 396239410,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3934642, "lon": -5.4623538 },
+         { "lat": 12.3935003, "lon": -5.4627181 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725140,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3934642, "lon": -5.4623538 },
+         { "lat": 12.3934641, "lon": -5.4623271 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725141,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3934641, "lon": -5.4623271 },
+         { "lat": 12.3934562, "lon": -5.4622480 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725147,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3934518, "lon": -5.4622026 },
+         { "lat": 12.3934562, "lon": -5.4622480 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1160725116,
+      "role": "outer",
+      "geometry": [
+         { "lat": 12.3934518, "lon": -5.4622026 },
+         { "lat": 12.3934479, "lon": -5.4621771 }
+      ]
+    }
+  ],
+  "tags": {
+    "alt_name": "Hôpital de Koutiala",
+    "amenity": "hospital",
+    "healthcare": "hospital",
+    "healthcare:speciality": "paediatrics;neonatology;gynaecology",
+    "name": "Centre de santé de référence de Koutiala",
+    "source": "images Maxar;aerial imagery",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15728630,
+  "bounds": {
+    "minlat": 11.3159311,
+    "minlon": -5.6709877,
+    "maxlat": 11.3177876,
+    "maxlon": -5.6678341
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1162914697,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3175570, "lon": -5.6690424 },
+         { "lat": 11.3175983, "lon": -5.6690953 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163066955,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3175983, "lon": -5.6690953 },
+         { "lat": 11.3176418, "lon": -5.6690981 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163066954,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3176418, "lon": -5.6690981 },
+         { "lat": 11.3176314, "lon": -5.6692604 },
+         { "lat": 11.3175562, "lon": -5.6697518 },
+         { "lat": 11.3177876, "lon": -5.6697733 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1162914694,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3177876, "lon": -5.6697733 },
+         { "lat": 11.3167926, "lon": -5.6709877 },
+         { "lat": 11.3164393, "lon": -5.6705591 },
+         { "lat": 11.3167093, "lon": -5.6703768 },
+         { "lat": 11.3164884, "lon": -5.6703419 },
+         { "lat": 11.3165462, "lon": -5.6698049 },
+         { "lat": 11.3161533, "lon": -5.6697472 },
+         { "lat": 11.3159311, "lon": -5.6697214 },
+         { "lat": 11.3159448, "lon": -5.6695211 },
+         { "lat": 11.3160619, "lon": -5.6683772 },
+         { "lat": 11.3160740, "lon": -5.6682954 },
+         { "lat": 11.3161171, "lon": -5.6678341 },
+         { "lat": 11.3162433, "lon": -5.6679199 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1162914695,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3162433, "lon": -5.6679199 },
+         { "lat": 11.3163248, "lon": -5.6679923 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1101801542,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3166996, "lon": -5.6683128 },
+         { "lat": 11.3166436, "lon": -5.6682649 },
+         { "lat": 11.3163248, "lon": -5.6679923 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1162914696,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3166996, "lon": -5.6683128 },
+         { "lat": 11.3167378, "lon": -5.6683491 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1101801543,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3167378, "lon": -5.6683491 },
+         { "lat": 11.3167581, "lon": -5.6683270 },
+         { "lat": 11.3175570, "lon": -5.6690424 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "hospital",
+    "health_facility:type": "hospital;CSRef",
+    "healthcare": "hospital",
+    "is_in:cercle": "Sikasso",
+    "name": "Centre de santé de référence de Sikasso",
+    "pcode": "ML03H01H001;ML03R01C000",
+    "source": "OMS survey;Bing",
+    "start_date": "1-Oct-2010;1-Jan-1960",
+    "type": "multipolygon",
+    "who:code_csref": "ML03H01;ML03R01",
+    "who:distance": "0;4",
+    "who:nbre_village": "0"
+  }
+},
+{
+  "type": "relation",
+  "id": 15730199,
+  "bounds": {
+    "minlat": 11.3290461,
+    "minlon": -5.6610977,
+    "maxlat": 11.3297736,
+    "maxlon": -5.6603725
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 635364479,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3294325, "lon": -5.6610964 },
+         { "lat": 11.3297736, "lon": -5.6610954 },
+         { "lat": 11.3297713, "lon": -5.6603725 },
+         { "lat": 11.3290461, "lon": -5.6603749 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163032409,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3290461, "lon": -5.6603749 },
+         { "lat": 11.3290484, "lon": -5.6610977 },
+         { "lat": 11.3293904, "lon": -5.6610966 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163032410,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3293904, "lon": -5.6610966 },
+         { "lat": 11.3294325, "lon": -5.6610964 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "healthcare": "clinic",
+    "healthcare:speciality": "general;gynaecology",
+    "name": "CSCom Wayerma II",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15744767,
+  "bounds": {
+    "minlat": 11.3064692,
+    "minlon": -5.6771188,
+    "maxlat": 11.3071399,
+    "maxlon": -5.6763544
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1163967314,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3067586, "lon": -5.6763812 },
+         { "lat": 11.3065324, "lon": -5.6763544 },
+         { "lat": 11.3065297, "lon": -5.6763839 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163967315,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3065297, "lon": -5.6763839 },
+         { "lat": 11.3065271, "lon": -5.6764268 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163967313,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3068033, "lon": -5.6763865 },
+         { "lat": 11.3071399, "lon": -5.6764295 },
+         { "lat": 11.3070452, "lon": -5.6771188 },
+         { "lat": 11.3064692, "lon": -5.6770464 },
+         { "lat": 11.3065271, "lon": -5.6764268 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1163967316,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3068033, "lon": -5.6763865 },
+         { "lat": 11.3067586, "lon": -5.6763812 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "healthcare": "clinic",
+    "healthcare:speciality": "general;gynaecology",
+    "name": "Centre de santé de Mancourani",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15751995,
+  "bounds": {
+    "minlat": 11.3084708,
+    "minlon": -5.6941503,
+    "maxlat": 11.3090968,
+    "maxlon": -5.6931770
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1164559245,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3085414, "lon": -5.6934453 },
+         { "lat": 11.3085460, "lon": -5.6934033 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1164559236,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3085460, "lon": -5.6934033 },
+         { "lat": 11.3085707, "lon": -5.6931770 },
+         { "lat": 11.3090968, "lon": -5.6932360 },
+         { "lat": 11.3090329, "lon": -5.6940623 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1164559244,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3090329, "lon": -5.6940623 },
+         { "lat": 11.3090255, "lon": -5.6941503 },
+         { "lat": 11.3089538, "lon": -5.6941408 },
+         { "lat": 11.3084708, "lon": -5.6940917 },
+         { "lat": 11.3085414, "lon": -5.6934453 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "healthcare": "clinic",
+    "healthcare:speciality": "gynaecology;general",
+    "name": "Centre de santé d'Hamdallaye",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15752091,
+  "bounds": {
+    "minlat": 11.3023931,
+    "minlon": -5.6660425,
+    "maxlat": 11.3030560,
+    "maxlon": -5.6653075
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1164565219,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3030560, "lon": -5.6656643 },
+         { "lat": 11.3030533, "lon": -5.6657139 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1164565216,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3030533, "lon": -5.6657139 },
+         { "lat": 11.3030507, "lon": -5.6660425 },
+         { "lat": 11.3023931, "lon": -5.6660371 },
+         { "lat": 11.3024089, "lon": -5.6653075 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1164565218,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.3024089, "lon": -5.6653075 },
+         { "lat": 11.3030533, "lon": -5.6653156 },
+         { "lat": 11.3030560, "lon": -5.6656643 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "healthcare": "clinic",
+    "healthcare:speciality": "paediatrics",
+    "name": "Centre de santé de Sanobougou II",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 16101774,
+  "bounds": {
+    "minlat": 11.5338876,
+    "minlon": -5.7971622,
+    "maxlat": 11.5344053,
+    "maxlon": -5.7966471
+  },
+  "members": [
+    {
+      "type": "way",
+      "ref": 1190237602,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.5341267, "lon": -5.7971274 },
+         { "lat": 11.5340847, "lon": -5.7971220 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1190237599,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.5340315, "lon": -5.7966571 },
+         { "lat": 11.5344053, "lon": -5.7967063 },
+         { "lat": 11.5343370, "lon": -5.7971622 },
+         { "lat": 11.5341267, "lon": -5.7971274 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1190237601,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.5340315, "lon": -5.7966571 },
+         { "lat": 11.5339641, "lon": -5.7966471 },
+         { "lat": 11.5339534, "lon": -5.7967220 }
+      ]
+    },
+    {
+      "type": "way",
+      "ref": 1190237600,
+      "role": "outer",
+      "geometry": [
+         { "lat": 11.5339534, "lon": -5.7967220 },
+         { "lat": 11.5338876, "lon": -5.7970871 },
+         { "lat": 11.5340847, "lon": -5.7971220 }
+      ]
+    }
+  ],
+  "tags": {
+    "amenity": "clinic",
+    "healthcare": "clinic",
+    "healthcare:speciality": "paediatrics;maternity",
+    "name": "Centre de santé de Gongasso",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}
