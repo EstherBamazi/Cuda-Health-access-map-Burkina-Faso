@@ -45,6 +45,6 @@ python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
 
 Cette commande génère le CSV, l'histogramme et la courbe cumulative. `--no-map` évite de produire le nuage de points de 32,8 millions de cellules ; la carte raster GeoTIFF est fournie séparément via le lien Google Drive ci-dessus.
 
-La version CUDA actuelle de l'histogramme/scan comporte une limite de 256 classes. Elle ne doit donc pas être utilisée telle quelle pour les quelque 890 classes de l'histogramme 100 m. Le mode CPU est la voie validée par cette commande pour reproduire les indicateurs et les graphiques 100 m.
+La version CUDA actuelle de l'histogramme/scan comporte une limite de 256 classes. Elle ne doit donc pas être utilisée telle quelle pour les quelque 890 classes de l'histogramme 100 m. Le mode CPU est la voie prévue pour reproduire les indicateurs et les graphiques 100 m ; la commande doit encore être exécutée sur les fichiers réels avant validation finale.
 
 Le GeoTIFF est conservé sur Google Drive afin d'éviter d'ajouter un fichier volumineux au dépôt Git.
