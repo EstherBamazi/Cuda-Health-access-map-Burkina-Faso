@@ -1,10 +1,10 @@
 # Résultats de la grille 100 m
 
-Cette page documente les résultats calculés à partir des 32 804 004 cellules de la grille 100 m du Burkina Faso.
+Cette page présente les résultats de l'analyse CPU réalisée sur les données de la grille 100 m du Burkina Faso.
 
 ## Carte des distances
 
-- Aperçu PNG : [distance_map_100m.png](../distance_map_100m.png) (version image dans le dépôt).
+- Aperçu PNG : [distance_map_100m.png](../distance_map_100m.png) (image disponible dans le dépôt).
 - GeoTIFF complet : [consulter / télécharger sur Google Drive](https://drive.google.com/file/d/1b867E5n1SJOMQp1TcNuw1KheDfDPk6U5/view?usp=sharing).
 
 Le GeoTIFF conserve les distances en kilomètres et les métadonnées géographiques :
@@ -34,7 +34,7 @@ Population totale utilisée : 22 832 358,65.
 
 ## Reproduire l'analyse 100 m
 
-La commande ci-dessous a été exécutée avec succès sur les données réelles dans Google Colab. Elle utilise la référence CPU, une largeur de classe de 0,1 km et évite de générer un nuage de points de 32,8 millions de cellules.
+L'analyse CPU a été exécutée avec succès dans Google Colab sur les données réelles, avec une largeur de classe de 0,1 km. Pour la reproduire, utiliser les chemins correspondant aux fichiers de données disponibles :
 
 ```bash
 python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
@@ -43,21 +43,23 @@ python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
   --output-dir /chemin/vers/results_100m --no-map
 ```
 
-Résultat de l'exécution réelle :
+Les options `--prepared`, `--distances`, `--output-dir` et `--no-map` sont disponibles dans `src/histogram.py`. L'option `--no-map` évite de générer un nuage de points très volumineux ; l'aperçu PNG et le GeoTIFF sont fournis séparément.
+
+Résultats de l'exécution réelle :
 - Histogramme CPU et somme cumulative : terminés.
 - Nombre de cellules : 32 804 004.
 - Population totale : 22 832 358,65.
 - Distance maximale : 88,746 km.
-- Couverture à 5 km : 38,23 %.
-- Couverture à 10 km : 52,88 %.
-- Couverture à 20 km : 72,34 %.
+- Population à 5 km ou moins : 38,23 %.
+- Population à 10 km ou moins : 52,88 %.
+- Population à 20 km ou moins : 72,34 %.
 
-Les fichiers produits lors de cette exécution dans le dossier de sortie sont :
+Les trois fichiers suivants ont été générés et leur présence ainsi que leurs tailles ont été vérifiées dans le dossier Google Drive `resultats_100m_repro` :
 - `accessibility_100m.csv`
 - `histogram_100m.png`
 - `accessibility_curve_100m.png`
 
-Ces trois fichiers ont été générés et leur présence ainsi que leurs tailles ont été vérifiées dans le dossier de sortie Google Drive `resultats_100m_repro`. Ils ne sont pas ajoutés au dépôt par cette documentation.
+Ces trois fichiers ne sont pas ajoutés au dépôt par cette documentation.
 
 ## Limite GPU
 
