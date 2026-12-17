@@ -326,10 +326,13 @@ def _save_plots(output_dir, grid, edges, histogram, cumulative,
 
 
 def run(grid="1km", backend="both", bin_width_km=1.0, root=None,
-        distances_path=None, output_dir=None):
+        distances_path=None, output_dir=None, prepared_path=None,
+        make_map=True):
     """Run histogram/scan, report threshold shares, and save deliverables."""
     root = Path(root) if root else Path(__file__).resolve().parents[1]
-    prepared_path = root / "data" / "prepared" / f"prepared_{grid}.npz"
+    prepared_path = Path(prepared_path) if prepared_path else (
+        root / "data" / "prepared" / f"prepared_{grid}.npz"
+    )
     distance_file = Path(distances_path) if distances_path else (
         root / "data" / "prepared" / f"distances_{grid}.npy"
     )
@@ -373,7 +376,9 @@ def run(grid="1km", backend="both", bin_width_km=1.0, root=None,
     _save_csv(output_dir / f"accessibility_{grid}.csv",
               edges, histogram, cumulative)
     _save_plots(output_dir, grid, edges, histogram, cumulative,
-                total, cell_x, cell_y, distances)
+                total, cell_x if make_map else None,
+                cell_y if make_map else None,
+                distances if make_map else None)
 
     print(f"Grid: {grid}")
     print(f"Populated cells: {len(population):,}")
@@ -410,6 +415,18 @@ def self_test():
     assert np.isclose(shares[20.0]["population"], 45.0)
     print("NumPy histogram, inclusive scan and access thresholds: PASS")
 
+    # The CPU reference must also handle the 100 m workload (> MAX_BINS).
+    dense_distances = np.linspace(0.0, 88.7, 1000, dtype=np.float32)
+    dense_population = np.ones(dense_distances.size, dtype=np.float32)
+    dense_edges, dense_hist = weighted_histogram_numpy(
+        dense_distances, dense_population, bin_width_km=0.1
+    )
+    assert len(dense_hist) > MAX_BINS
+    assert np.isclose(dense_hist.sum(), dense_population.sum())
+    dense_scan = inclusive_scan_numpy(dense_hist)
+    assert np.isclose(dense_scan[-1], dense_population.sum())
+    print("CPU histogram and scan with >256 bins (100 m mode): PASS")
+
     if _cuda_available():
         edges_gpu, hist_gpu = weighted_histogram_cuda(distances, population)
         scan_gpu = inclusive_scan_cuda(hist_gpu)
@@ -428,6 +445,10 @@ def main():
                         help="Histogram bin width in kilometres (default: 1).")
     parser.add_argument("--distances", type=Path, default=None,
                         help="Optional .npy file containing distances in km.")
+    parser.add_argument("--prepared", type=Path, default=None,
+                        help="Optional prepared .npz file (useful for large grids stored outside the repo).")
+    parser.add_argument("--no-map", action="store_true",
+                        help="Skip the scatter-map plot; still write histogram, curve and CSV.")
     parser.add_argument("--output-dir", type=Path, default=None)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -436,7 +457,8 @@ def main():
         self_test()
     else:
         run(grid=args.grid, backend=args.backend, bin_width_km=args.bin_width,
-            distances_path=args.distances, output_dir=args.output_dir)
+            distances_path=args.distances, output_dir=args.output_dir,
+            prepared_path=args.prepared, make_map=not args.no_map)
 
 
 if __name__ == "__main__":
