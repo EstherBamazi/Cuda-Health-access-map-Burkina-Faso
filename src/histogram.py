@@ -1,7 +1,443 @@
-"""GPU histogram, sum and scan: population per 1 km distance band (per-block
-shared histogram + cuda.atomic.add), total population, cumulative sum over
-bands -> shares within 5, 10 and 20 km.
+"""Population-weighted distance histogram and health-access indicators.
 
-Owner: Fatim · Reviewer: Ramzi
-Input: data/prepared/prepared_<grid>.npz (written by src/prepare.py).
+Owner: Fatim | Reviewer: Ramzi
+
+Inputs
+------
+- data/prepared/prepared_<grid>.npz: cell_pop, cell_x, cell_y
+- data/prepared/distances_<grid>.npy: nearest-facility distance in km, same cell order
+
+This module provides:
+- a NumPy reference implementation for validation;
+- a CUDA shared-memory weighted histogram;
+- an inclusive CUDA prefix scan over histogram bins;
+- population shares within 5, 10 and 20 km;
+- reproducible CSV and PNG outputs.
+
+Run from the repository root:
+    python src/histogram.py --grid 1km --backend cpu
+    python src/histogram.py --grid 1km --backend gpu
+    python src/histogram.py --grid 1km --backend both
+    python src/histogram.py --self-test
 """
+
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+from pathlib import Path
+
+import numpy as np
+
+BLOCK_SIZE = 256
+MAX_BINS = 256
+DEFAULT_THRESHOLDS_KM = (5.0, 10.0, 20.0)
+
+
+def _validate_inputs(distances_km, population):
+    """Return validated, contiguous float32 arrays."""
+    distances = np.asarray(distances_km, dtype=np.float32).reshape(-1)
+    pop = np.asarray(population, dtype=np.float32).reshape(-1)
+    if distances.size == 0:
+        raise ValueError("The distance array is empty.")
+    if distances.size != pop.size:
+        raise ValueError(
+            f"Distances and population must have the same length "
+            f"({distances.size} != {pop.size})."
+        )
+    if not np.all(np.isfinite(distances)):
+        raise ValueError("Distances contain NaN or infinite values.")
+    if not np.all(np.isfinite(pop)):
+        raise ValueError("Population contains NaN or infinite values.")
+    if np.any(distances < 0):
+        raise ValueError("Distances cannot be negative.")
+    if np.any(pop < 0):
+        raise ValueError("Population weights cannot be negative.")
+    if float(pop.sum(dtype=np.float64)) <= 0:
+        raise ValueError("Total population must be strictly positive.")
+    return np.ascontiguousarray(distances), np.ascontiguousarray(pop)
+
+
+def make_bin_edges(distances_km, bin_width_km=1.0):
+    """Create 0-based, fixed-width bins that include the largest distance."""
+    if not np.isfinite(bin_width_km) or bin_width_km <= 0:
+        raise ValueError("bin_width_km must be a positive finite number.")
+    maximum = float(np.max(distances_km))
+    n_bins = max(1, int(math.ceil(maximum / bin_width_km)))
+    # A small extra bin avoids dropping a value due to float rounding at the edge.
+    if maximum >= n_bins * bin_width_km:
+        n_bins += 1
+    return np.arange(n_bins + 1, dtype=np.float64) * bin_width_km
+
+
+def weighted_histogram_numpy(distances_km, population, bin_width_km=1.0):
+    """Reference weighted histogram; returns (edges_km, population_per_bin)."""
+    distances, pop = _validate_inputs(distances_km, population)
+    edges = make_bin_edges(distances, bin_width_km)
+    hist, _ = np.histogram(
+        distances.astype(np.float64),
+        bins=edges,
+        weights=pop.astype(np.float64),
+    )
+    return edges, hist.astype(np.float64)
+
+
+def inclusive_scan_numpy(values):
+    """Inclusive prefix sum used as the CPU reference for the CUDA scan."""
+    values = np.asarray(values, dtype=np.float64).reshape(-1)
+    return np.cumsum(values, dtype=np.float64)
+
+
+def population_shares(distances_km, population, thresholds_km=DEFAULT_THRESHOLDS_KM):
+    """Exact population shares at requested distance thresholds."""
+    distances, pop = _validate_inputs(distances_km, population)
+    total = float(pop.sum(dtype=np.float64))
+    results = {}
+    for threshold in thresholds_km:
+        threshold = float(threshold)
+        if threshold < 0 or not np.isfinite(threshold):
+            raise ValueError("Thresholds must be non-negative and finite.")
+        covered = float(pop[distances <= threshold].sum(dtype=np.float64))
+        results[threshold] = {
+            "population": covered,
+            "percentage": 100.0 * covered / total,
+        }
+    return results
+
+
+def accessibility_curve(edges_km, cumulative_population, total_population):
+    """Return x/y values for the cumulative accessibility curve."""
+    edges = np.asarray(edges_km, dtype=np.float64)
+    cumulative = np.asarray(cumulative_population, dtype=np.float64)
+    if edges.size != cumulative.size + 1:
+        raise ValueError("There must be exactly one more edge than histogram bins.")
+    if total_population <= 0:
+        raise ValueError("total_population must be positive.")
+    return edges[1:], 100.0 * cumulative / float(total_population)
+
+
+def _cuda_available():
+    try:
+        from numba import cuda
+        return bool(cuda.is_available())
+    except Exception:
+        return False
+
+
+def weighted_histogram_cuda(distances_km, population, bin_width_km=1.0):
+    """GPU weighted histogram using one shared histogram per CUDA block.
+
+    The block-local histograms reduce global atomic contention. The result is
+    float32 because CUDA shared-memory atomic additions are performed in float32.
+    """
+    from numba import cuda, float32
+
+    distances, pop = _validate_inputs(distances_km, population)
+    edges = make_bin_edges(distances, bin_width_km)
+    n_bins = len(edges) - 1
+    if n_bins > MAX_BINS:
+        raise ValueError(
+            f"The distance range needs {n_bins} bins; this implementation "
+            f"supports at most {MAX_BINS}. Increase MAX_BINS and shared memory."
+        )
+    if not cuda.is_available():
+        raise RuntimeError(
+            "CUDA is not available. Run the GPU version on a CUDA-enabled "
+            "machine (for example, the team's Kaggle T4 runtime)."
+        )
+
+    @cuda.jit
+    def _histogram_kernel(d_dist, d_pop, d_hist, bins, width, count):
+        local_hist = cuda.shared.array(shape=MAX_BINS, dtype=float32)
+        tid = cuda.threadIdx.x
+
+        # Every thread participates in initialization and synchronization.
+        for b in range(tid, bins, cuda.blockDim.x):
+            local_hist[b] = 0.0
+        cuda.syncthreads()
+
+        i = cuda.grid(1)
+        if i < count:
+            distance = d_dist[i]
+            bin_id = int(distance / width)
+            if bin_id >= bins:
+                bin_id = bins - 1
+            cuda.atomic.add(local_hist, bin_id, d_pop[i])
+        cuda.syncthreads()
+
+        for b in range(tid, bins, cuda.blockDim.x):
+            cuda.atomic.add(d_hist, b, local_hist[b])
+
+    @cuda.jit
+    def _inclusive_scan_kernel(source, destination, bins):
+        a = cuda.shared.array(shape=MAX_BINS, dtype=float32)
+        b = cuda.shared.array(shape=MAX_BINS, dtype=float32)
+        tid = cuda.threadIdx.x
+
+        if tid < bins:
+            a[tid] = source[tid]
+        cuda.syncthreads()
+
+        use_a = True
+        offset = 1
+        while offset < bins:
+            if use_a:
+                if tid < bins:
+                    value = a[tid]
+                    if tid >= offset:
+                        value += a[tid - offset]
+                    b[tid] = value
+            else:
+                if tid < bins:
+                    value = b[tid]
+                    if tid >= offset:
+                        value += b[tid - offset]
+                    a[tid] = value
+            cuda.syncthreads()
+            use_a = not use_a
+            offset *= 2
+
+        if tid < bins:
+            destination[tid] = a[tid] if use_a else b[tid]
+
+    d_dist = cuda.to_device(distances)
+    d_pop = cuda.to_device(pop)
+    d_hist = cuda.to_device(np.zeros(n_bins, dtype=np.float32))
+    blocks = (distances.size + BLOCK_SIZE - 1) // BLOCK_SIZE
+    _histogram_kernel[blocks, BLOCK_SIZE](
+        d_dist, d_pop, d_hist, n_bins, np.float32(bin_width_km), distances.size
+    )
+    cuda.synchronize()
+    return edges, d_hist.copy_to_host().astype(np.float64)
+
+
+def inclusive_scan_cuda(values):
+    """Inclusive prefix sum on the GPU for up to MAX_BINS values."""
+    from numba import cuda
+
+    values = np.asarray(values, dtype=np.float32).reshape(-1)
+    if values.size == 0:
+        return values.astype(np.float64)
+    if values.size > MAX_BINS:
+        raise ValueError(f"CUDA scan supports at most {MAX_BINS} values.")
+    if not cuda.is_available():
+        raise RuntimeError("CUDA is not available for the prefix-sum operation.")
+
+    @cuda.jit
+    def _scan_kernel(source, destination, count):
+        a = cuda.shared.array(shape=MAX_BINS, dtype=np.float32)
+        b = cuda.shared.array(shape=MAX_BINS, dtype=np.float32)
+        tid = cuda.threadIdx.x
+        if tid < count:
+            a[tid] = source[tid]
+        cuda.syncthreads()
+
+        use_a = True
+        offset = 1
+        while offset < count:
+            if use_a:
+                if tid < count:
+                    value = a[tid]
+                    if tid >= offset:
+                        value += a[tid - offset]
+                    b[tid] = value
+            else:
+                if tid < count:
+                    value = b[tid]
+                    if tid >= offset:
+                        value += b[tid - offset]
+                    a[tid] = value
+            cuda.syncthreads()
+            use_a = not use_a
+            offset *= 2
+
+        if tid < count:
+            destination[tid] = a[tid] if use_a else b[tid]
+
+    d_values = cuda.to_device(values)
+    d_result = cuda.device_array(values.size, dtype=np.float32)
+    _scan_kernel[1, BLOCK_SIZE](d_values, d_result, values.size)
+    cuda.synchronize()
+    return d_result.copy_to_host().astype(np.float64)
+
+
+def _save_csv(path, edges, histogram, cumulative):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(
+            ["distance_from_km", "distance_to_km", "population_in_band",
+             "cumulative_population", "cumulative_percentage"]
+        )
+        total = float(cumulative[-1]) if len(cumulative) else 0.0
+        for i, value in enumerate(histogram):
+            percentage = 100.0 * cumulative[i] / total if total else 0.0
+            writer.writerow(
+                [float(edges[i]), float(edges[i + 1]), float(value),
+                 float(cumulative[i]), float(percentage)]
+            )
+
+
+def _save_plots(output_dir, grid, edges, histogram, cumulative,
+                total_population, cell_x=None, cell_y=None, distances=None):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    x, y = accessibility_curve(edges, cumulative, total_population)
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.bar(edges[:-1], histogram, width=np.diff(edges), align="edge",
+           edgecolor="black", linewidth=0.35)
+    ax.set(title=f"Population by distance band — {grid}",
+           xlabel="Distance to nearest health facility (km)",
+           ylabel="Population")
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(output_dir / f"histogram_{grid}.png", dpi=180)
+    plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(9, 5))
+    ax.plot(x, y, linewidth=2, label="Cumulative population")
+    ax.set(title=f"Health-facility accessibility — {grid}",
+           xlabel="Maximum distance to nearest facility (km)",
+           ylabel="Population within distance (%)",
+           xlim=(0, float(edges[-1])), ylim=(0, 100))
+    ax.grid(alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(output_dir / f"accessibility_curve_{grid}.png", dpi=180)
+    plt.close(fig)
+
+    if cell_x is not None and cell_y is not None and distances is not None:
+        fig, ax = plt.subplots(figsize=(8, 8))
+        points = ax.scatter(cell_x, cell_y, c=distances, s=1,
+                            cmap="viridis", rasterized=True)
+        fig.colorbar(points, ax=ax, label="Distance to nearest facility (km)")
+        ax.set(title=f"Nearest-facility distance map — {grid}",
+               xlabel="Projected easting (m)", ylabel="Projected northing (m)",
+               aspect="equal")
+        ax.grid(alpha=0.15)
+        fig.tight_layout()
+        fig.savefig(output_dir / f"distance_map_{grid}.png", dpi=220)
+        plt.close(fig)
+
+
+def run(grid="1km", backend="both", bin_width_km=1.0, root=None,
+        distances_path=None, output_dir=None):
+    """Run histogram/scan, report threshold shares, and save deliverables."""
+    root = Path(root) if root else Path(__file__).resolve().parents[1]
+    prepared_path = root / "data" / "prepared" / f"prepared_{grid}.npz"
+    distance_file = Path(distances_path) if distances_path else (
+        root / "data" / "prepared" / f"distances_{grid}.npy"
+    )
+    output_dir = Path(output_dir) if output_dir else root / "report" / "results"
+
+    if not prepared_path.exists():
+        raise FileNotFoundError(f"Prepared data not found: {prepared_path}")
+    if not distance_file.exists():
+        raise FileNotFoundError(
+            f"Distance results not found: {distance_file}. "
+            f"Run src/distance_kernels.py --grid {grid} on a CUDA GPU first."
+        )
+
+    with np.load(prepared_path) as data:
+        population = np.asarray(data["cell_pop"], dtype=np.float32)
+        cell_x = np.asarray(data["cell_x"], dtype=np.float32) if "cell_x" in data else None
+        cell_y = np.asarray(data["cell_y"], dtype=np.float32) if "cell_y" in data else None
+    distances = np.load(distance_file, mmap_mode="r")
+    distances, population = _validate_inputs(distances, population)
+
+    edges, hist_cpu = weighted_histogram_numpy(distances, population, bin_width_km)
+    cumulative_cpu = inclusive_scan_numpy(hist_cpu)
+    total = float(population.sum(dtype=np.float64))
+    exact_shares = population_shares(distances, population)
+
+    if backend in ("gpu", "both"):
+        edges_gpu, hist_gpu = weighted_histogram_cuda(
+            distances, population, bin_width_km
+        )
+        cumulative_gpu = inclusive_scan_cuda(hist_gpu)
+        if not np.allclose(hist_gpu, hist_cpu, rtol=2e-4, atol=1e-2):
+            raise AssertionError("GPU histogram does not match the NumPy reference.")
+        if not np.allclose(cumulative_gpu, cumulative_cpu, rtol=2e-4, atol=1e-2):
+            raise AssertionError("GPU prefix scan does not match the NumPy reference.")
+        edges, histogram, cumulative = edges_gpu, hist_gpu, cumulative_gpu
+        print("GPU histogram and prefix scan: PASS (compared with NumPy)")
+    else:
+        histogram, cumulative = hist_cpu, cumulative_cpu
+        print("CPU histogram and prefix scan: completed")
+
+    _save_csv(output_dir / f"accessibility_{grid}.csv",
+              edges, histogram, cumulative)
+    _save_plots(output_dir, grid, edges, histogram, cumulative,
+                total, cell_x, cell_y, distances)
+
+    print(f"Grid: {grid}")
+    print(f"Populated cells: {len(population):,}")
+    print(f"Total population: {total:,.2f}")
+    print(f"Maximum distance: {float(np.max(distances)):.3f} km")
+    print("Population access (exact distance comparisons):")
+    for threshold, values in exact_shares.items():
+        print(f"  <= {threshold:g} km: {values['population']:,.2f} "
+              f"({values['percentage']:.2f}%)")
+    print(f"Outputs written to: {output_dir}")
+    return {
+        "edges_km": edges,
+        "histogram": histogram,
+        "cumulative_population": cumulative,
+        "total_population": total,
+        "shares": exact_shares,
+        "output_dir": output_dir,
+    }
+
+
+def self_test():
+    """Small deterministic CPU checks; CUDA checks run when CUDA is available."""
+    distances = np.array([0.2, 0.9, 1.0, 1.8, 4.9, 5.0, 9.9, 10.0, 20.0],
+                         dtype=np.float32)
+    population = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9], dtype=np.float32)
+    edges, hist = weighted_histogram_numpy(distances, population)
+    cumulative = inclusive_scan_numpy(hist)
+    assert np.isclose(hist.sum(), population.sum())
+    assert np.all(np.diff(cumulative) >= 0)
+    assert np.isclose(cumulative[-1], population.sum())
+    shares = population_shares(distances, population)
+    assert np.isclose(shares[5.0]["population"], 21.0)
+    assert np.isclose(shares[10.0]["population"], 36.0)
+    assert np.isclose(shares[20.0]["population"], 45.0)
+    print("NumPy histogram, inclusive scan and access thresholds: PASS")
+
+    if _cuda_available():
+        edges_gpu, hist_gpu = weighted_histogram_cuda(distances, population)
+        scan_gpu = inclusive_scan_cuda(hist_gpu)
+        assert np.allclose(hist_gpu, hist, rtol=2e-4, atol=1e-2)
+        assert np.allclose(scan_gpu, cumulative, rtol=2e-4, atol=1e-2)
+        print("CUDA histogram and inclusive scan: PASS")
+    else:
+        print("CUDA tests skipped: no CUDA device/runtime detected.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--grid", choices=("1km", "100m"), default="1km")
+    parser.add_argument("--backend", choices=("cpu", "gpu", "both"), default="both")
+    parser.add_argument("--bin-width", type=float, default=1.0,
+                        help="Histogram bin width in kilometres (default: 1).")
+    parser.add_argument("--distances", type=Path, default=None,
+                        help="Optional .npy file containing distances in km.")
+    parser.add_argument("--output-dir", type=Path, default=None)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+
+    if args.self_test:
+        self_test()
+    else:
+        run(grid=args.grid, backend=args.backend, bin_width_km=args.bin_width,
+            distances_path=args.distances, output_dir=args.output_dir)
+
+
+if __name__ == "__main__":
+    main()
