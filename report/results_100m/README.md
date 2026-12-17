@@ -4,7 +4,7 @@ Cette page documente les résultats calculés à partir des 32 804 004 cellules 
 
 ## Carte des distances
 
-- Aperçu PNG : `distance_map_100m.png` (à ajouter au dépôt).
+- Aperçu PNG : [distance_map_100m.png](../distance_map_100m.png) (version image dans le dépôt).
 - GeoTIFF complet : [télécharger / consulter sur Google Drive](https://drive.google.com/file/d/1b867E5n1SJOMQp1TcNuw1KheDfDPk6U5/view?usp=sharing).
 
 Le GeoTIFF conserve les distances en kilomètres et les métadonnées géographiques :
