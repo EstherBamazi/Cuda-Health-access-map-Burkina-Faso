@@ -1,24 +1,24 @@
 # Résultats de la grille 100 m
 
-Cette page documente les résultats de l'analyse CPU réalisée sur les données réelles de la grille 100 m du Burkina Faso.
+Cette page présente les résultats de l'analyse CPU réalisée sur les données de la grille 100 m du Burkina Faso.
 
 ## Carte des distances
 
-- Aperçu PNG : [distance_map_100m.png](../distance_map_100m.png) (version image dans le dépôt).
+- Aperçu PNG : [distance_map_100m.png](../distance_map_100m.png) (image disponible dans le dépôt).
 - GeoTIFF complet : [consulter / télécharger sur Google Drive](https://drive.google.com/file/d/1b867E5n1SJOMQp1TcNuw1KheDfDPk6U5/view?usp=sharing).
 
 Le GeoTIFF conserve les distances en kilomètres et les métadonnées géographiques :
 - Dimensions : 9 509 colonnes × 6 818 lignes.
 - CRS : EPSG:4326.
 - Valeur NoData : -9999.
-- Format : Float32, compression DEFLATE.
+- Type : Float32, compression DEFLATE.
 
 ## Contrôles des données et de la carte
 
 - 32 804 004 cellules et 32 804 004 distances, dans le même ordre.
 - Coordonnées et distances finies : aucune valeur NaN.
 - Les indices de lignes et de colonnes sont dans les limites de la grille.
-- Les distances ont été replacées dans le raster à l'aide de `cell_row` et `cell_col` issus de `prepared_100m.npz`.
+- Les distances ont été replacées dans le raster avec `cell_row` et `cell_col` issus de `prepared_100m.npz`.
 - Distance minimale : 0,002127 km.
 - Distance maximale : 88,74585 km.
 
@@ -34,7 +34,7 @@ Population totale utilisée : 22 832 358,65.
 
 ## Reproduire l'analyse 100 m
 
-L'analyse a été exécutée avec succès dans Google Colab sur les données réelles, en mode CPU et avec une largeur de classe de 0,1 km. La commande utilise les options réellement disponibles dans `src/histogram.py` :
+L'analyse CPU a été exécutée avec succès dans Google Colab sur les données réelles, avec une largeur de classe de 0,1 km. Pour la reproduire, utiliser les chemins correspondant aux fichiers de données disponibles :
 
 ```bash
 python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
@@ -43,7 +43,7 @@ python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
   --output-dir /chemin/vers/results_100m --no-map
 ```
 
-Remplacer les chemins d'exemple par les chemins des deux fichiers de données et du dossier de sortie. Les options `--prepared`, `--distances`, `--output-dir` et `--no-map` sont bien définies dans le script. L'option `--no-map` évite de générer un nuage de points très volumineux ; l'aperçu de la carte est fourni séparément en PNG et le GeoTIFF complet est hébergé sur Google Drive.
+Les options `--prepared`, `--distances`, `--output-dir` et `--no-map` sont disponibles dans `src/histogram.py`. L'option `--no-map` évite de générer un nuage de points très volumineux ; l'aperçu PNG et le GeoTIFF sont fournis séparément.
 
 Résultats de l'exécution réelle :
 - Histogramme CPU et somme cumulative : terminés.
@@ -54,7 +54,7 @@ Résultats de l'exécution réelle :
 - Population à 10 km ou moins : 52,88 %.
 - Population à 20 km ou moins : 72,34 %.
 
-Les trois fichiers générés dans le dossier de sortie Google Drive `resultats_100m_repro` ont été vérifiés :
+Les trois fichiers suivants ont été générés et leur présence ainsi que leurs tailles ont été vérifiées dans le dossier Google Drive `resultats_100m_repro` :
 - `accessibility_100m.csv`
 - `histogram_100m.png`
 - `accessibility_curve_100m.png`
