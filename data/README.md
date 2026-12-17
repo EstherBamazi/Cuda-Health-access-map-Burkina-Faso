@@ -10,5 +10,8 @@ Not in git, except the facilities and `prepared/prepared_1km.npz`. Get the rest 
 | `facilities/cross_border/` | Border (geoBoundaries) and Overpass queries + responses, snapshot 2026-12-04 | yes |
 | `prepared/prepared_1km.npz` | 1 km grid ready for the kernels, 6.6 MB | yes |
 | `prepared/prepared_100m.npz` | 100 m grid, 656 MB | no, `python src/prepare.py --grid 100m` |
+| `prepared/cells_xyp_rayan.npy` |  1 km grid: array (328699, 3), float32, columns x, y, population; cell centres in metres, x_0 = 0 | yes |
+| `prepared/facilities_xy_rayan.npy` | OSM facilities (own Overpass download): array (963, 2), float32, columns x, y in metres, x_0 = 0 | yes |
+| `prepared/cells100m_xyp_rayan.npy` | 100 m grid: array (32804004, 3), float32, columns x, y, population, 393.6 MB, x_0 = 0 | no (team Drive) |
 
 Sources: WorldPop, DOI 10.5258/SOTON/WP00645, CC BY 4.0. © OpenStreetMap contributors, ODbL.
