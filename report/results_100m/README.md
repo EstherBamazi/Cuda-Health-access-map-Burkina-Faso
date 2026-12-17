@@ -32,8 +32,19 @@ Le GeoTIFF conserve les distances en kilomètres et les métadonnées géographi
 
 Population totale utilisée : 22 832 358,65.
 
-## Limites de reproductibilité
+## Reproduire l'histogramme et la courbe 100 m
 
-Les indicateurs et les fichiers de visualisation 100 m mentionnés ici ont été calculés dans Google Colab. Le traitement 100 m n'est pas encore intégré comme commande reproductible complète dans `src/histogram.py`. La version CUDA actuelle de l'histogramme/scan comporte une limite de 256 classes ; elle ne doit donc pas être utilisée telle quelle pour les quelque 890 classes de l'histogramme 100 m.
+La branche contient maintenant les options `--prepared` et `--no-map` dans `src/histogram.py`. Avec le fichier préparé et les distances disponibles, l'analyse CPU 100 m peut être relancée avec une largeur de classe de 0,1 km :
+
+```bash
+python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
+  --prepared /chemin/vers/prepared_100m.npz \
+  --distances /chemin/vers/distances_100m.npy \
+  --output-dir /chemin/vers/results_100m --no-map
+```
+
+Cette commande génère le CSV, l'histogramme et la courbe cumulative. `--no-map` évite de produire le nuage de points de 32,8 millions de cellules ; la carte raster GeoTIFF est fournie séparément via le lien Google Drive ci-dessus.
+
+La version CUDA actuelle de l'histogramme/scan comporte une limite de 256 classes. Elle ne doit donc pas être utilisée telle quelle pour les quelque 890 classes de l'histogramme 100 m. Le mode CPU est la voie validée par cette commande pour reproduire les indicateurs et les graphiques 100 m.
 
 Le GeoTIFF est conservé sur Google Drive afin d'éviter d'ajouter un fichier volumineux au dépôt Git.
