@@ -16,3 +16,24 @@ Not in git, except the facilities and `prepared/prepared_1km.npz`. Get the rest 
 SHA-256 sums of the files we used are in the main [README](../README.md#data).
 
 Sources: WorldPop, DOI 10.5258/SOTON/WP00645, CC BY 4.0. © OpenStreetMap contributors, ODbL.
+### Running the MCLP optimization
+
+From the project root, run the greedy MCLP optimization using:
+
+```bash
+# Select 5 new health facilities (CPU)
+python src/optimisation.py --k 5
+
+# Select 20 new health facilities (CPU)
+python src/optimisation.py --k 20
+```
+
+The default backend is CPU.
+
+To use a CUDA-compatible GPU:
+
+```bash
+python src/optimisation.py --k 5 --backend gpu
+```
+
+GPU execution requires a compatible CUDA environment.

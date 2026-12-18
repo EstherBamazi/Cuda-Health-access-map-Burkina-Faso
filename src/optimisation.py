@@ -8,7 +8,9 @@ cell_x[i], cell_y[i], and population[i] describe the same inhabited cell.
 
 from __future__ import annotations
 
+import argparse
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -403,3 +405,96 @@ def load_prepared_data(npz_path: str) -> dict[str, np.ndarray]:
     """Load prepared arrays from an NPZ archive."""
     with np.load(npz_path, allow_pickle=False) as archive:
         return {key: archive[key] for key in archive.files}
+    
+def main():
+    """Run the greedy MCLP optimization from the command line."""
+    parser = argparse.ArgumentParser(
+        description="Run greedy MCLP optimization for health-facility access."
+    )
+    parser.add_argument(
+        "--k",
+        type=int,
+        default=5,
+        help="Number of new health facilities to select (default: 5).",
+    )
+    parser.add_argument(
+        "--backend",
+        choices=["cpu", "gpu"],
+        default="cpu",
+        help="Optimization backend (default: cpu).",
+    )
+    parser.add_argument(
+        "--data",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent
+        / "data" / "prepared" / "prepared_1km.npz",
+        help="Path to the prepared NPZ dataset.",
+    )
+
+    args = parser.parse_args()
+
+    print("Loading prepared data...")
+    data = load_prepared_data(str(args.data))
+
+    cell_x = data["cell_x"]
+    cell_y = data["cell_y"]
+    population = data["cell_pop"]
+    cell_rows = data["cell_row"]
+    cell_cols = data["cell_col"]
+    facility_x = data["fac_x"]
+    facility_y = data["fac_y"]
+
+    print(f"Populated cells: {len(cell_x):,}")
+    print(f"Existing facilities: {len(facility_x):,}")
+
+    print("\nCalculating initial coverage...")
+    min_distances, initially_covered = calculate_initial_coverage(
+        cell_x, cell_y, facility_x, facility_y
+    )
+
+    uncovered_indices, candidate_indices = prepare_candidates(
+        min_distances, cell_rows, cell_cols
+    )
+
+    candidate_x = cell_x[candidate_indices]
+    candidate_y = cell_y[candidate_indices]
+
+    print(f"Uncovered cells: {len(uncovered_indices):,}")
+    print(f"Reduced candidates: {len(candidate_indices):,}")
+
+    if args.k > len(candidate_indices):
+        parser.error(
+            f"--k cannot exceed the number of candidates "
+            f"({len(candidate_indices)})."
+        )
+
+    print(f"\nRunning greedy optimization ({args.backend.upper()})...")
+    if args.backend == "gpu":
+        result = greedy_gpu(
+            cell_x, cell_y, population, initially_covered,
+            candidate_x, candidate_y, k=args.k
+        )
+    else:
+        result = greedy_cpu(
+            cell_x, cell_y, population, initially_covered,
+            candidate_x, candidate_y, k=args.k
+        )
+
+    print("\n========== MCLP RESULTS ==========")
+    print(f"Selected facilities: {len(result['selected_indices'])}")
+    print(f"Covered population: {result['covered_population']:,.0f}")
+    print(f"Total population: {result['total_population']:,.0f}")
+    print(f"Coverage rate: {result['coverage_rate']:.2f}%")
+
+    print("\nSelected facility locations:")
+    for step, index in enumerate(result["selected_indices"], start=1):
+        print(
+            f"{step}. Candidate {index}: "
+            f"x={candidate_x[index]:.2f} m, "
+            f"y={candidate_y[index]:.2f} m, "
+            f"gain={result['selected_gains'][step - 1]:,.0f}"
+        )
+
+
+if __name__ == "__main__":
+    main()
