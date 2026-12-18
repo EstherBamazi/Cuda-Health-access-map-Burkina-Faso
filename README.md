@@ -73,7 +73,6 @@ The alternate grid-stride kernel can also process a saved grid with `python src/
 | Table 7 | MCLP 362.4 s vs 0.81 s, 446× | `report/logs/mclp_timing_rtx4060.log` | `python src/time_mclp.py` (about 20 minutes, mostly the CPU runs) |
 | Tables 8 to 11, Figures 1 to 4 | shares, top 10 areas, coverage with k new sites | `report/final_results/*.csv`, `report/*.png`, `report/final_results/*.png` | steps 4 to 6 above |
 
-The 4.39 ms "with copies" run mentioned under Table 4 was not saved; the report says so and does not use it.
 
 `src/time_mclp.py` times the complete `greedy_cpu` and `greedy_gpu` calls (best of 3), with candidate generation outside both timers. The GPU call includes its host-to-device copies, device allocations, per-iteration gains copies to the CPU for `argmax`, coverage updates, and final result copy. A GPU warm-up call, including JIT compilation, is excluded; `cuda.synchronize()` brackets every timed GPU call. This is an end-to-end algorithm comparison on the same machine, not a kernel-only speed-up.
 
@@ -93,7 +92,7 @@ Keep `numpy<2.5` with `numba-cuda`: `numba-cuda` 0.30.4 imports `np.row_stack`, 
 
 The plan was one branch per person, every change to `main` through a pull request approved by the reviewer in the table above, and the whole pipeline on the 1 km grid, checked against NumPy, before the 100 m run.
 
-What happened: the 1 km pipeline was checked before the 100 m run, but reviews were mostly done in the team chat, not recorded on GitHub. The pull requests show no formal reviews, and some work was committed directly to `main`.
+What happened: the 1 km pipeline was checked before the 100 m run, but reviews were mostly done in the team's whatsapp chat, not recorded on GitHub. The pull requests show no formal reviews, and some work was committed directly to `main`.
 
 | Member (GitHub) | Pull requests | Work that reached the repository |
 |---|---|---|
