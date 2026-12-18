@@ -73,7 +73,9 @@ def _nearest_tiled(cx, cy, fx, fy, out):
             sy[t] = fy[j]
         cuda.syncthreads()
 
-        count = min(TILE, m - start)
+        count = m - start        # no min() here: numba 0.68 fails to type it
+        if count > TILE:
+            count = TILE
         if i < n:
             for k in range(count):
                 dx = x - sx[k]
