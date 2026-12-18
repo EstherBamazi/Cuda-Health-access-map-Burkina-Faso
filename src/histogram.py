@@ -486,6 +486,25 @@ def self_test():
                            rtol=2e-4, atol=1e-2)
         print(f"CUDA histogram and scan with {len(dense_hist)} bins: PASS")
 
+        # High-contention atomic case: every input contributes to one bin.
+        collision_distances = np.full(100_000, 5.25, dtype=np.float32)
+        collision_population = np.ones(collision_distances.size, dtype=np.float32)
+        _, collision_hist = weighted_histogram_cuda(
+            collision_distances, collision_population, bin_width_km=1.0
+        )
+        assert collision_hist[5] == collision_population.size
+        assert float(collision_hist.sum()) == collision_population.size
+        print("CUDA high-contention shared histogram (100,000 updates to one bin): PASS")
+
+        # Exercise the one-block scan at one value and around warp/block edges,
+        # including a non-power-of-two count and the maximum supported length.
+        for scan_size in (1, 31, 32, 33, 255, 256, 257, MAX_BINS):
+            scan_input = np.ones(scan_size, dtype=np.float32)
+            scan_result = inclusive_scan_cuda(scan_input)
+            assert np.array_equal(scan_result, np.arange(1, scan_size + 1,
+                                                         dtype=np.float64))
+        print("CUDA scan lengths 1/31/32/33/255/256/257/1024: PASS")
+
         # Distances exactly on a 0.1 km edge go to the same bin as np.histogram.
         on_edges = (np.arange(1, 888, dtype=np.float64) * 0.1).astype(np.float32)
         weights = np.ones(on_edges.size, dtype=np.float32)

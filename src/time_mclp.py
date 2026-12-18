@@ -15,6 +15,10 @@ dist, cov = calculate_initial_coverage(d["cell_x"], d["cell_y"], d["fac_x"], d["
 _, cand = prepare_candidates(dist, d["cell_row"], d["cell_col"])
 args = (d["cell_x"], d["cell_y"], d["cell_pop"], cov, d["cell_x"][cand], d["cell_y"][cand])
 print(f"{len(cand)} candidates, k = 50", flush=True)
+print("timed scope: full greedy_gpu/greedy_cpu call; candidate generation is excluded", flush=True)
+print("GPU call includes host-to-device copies, device allocations, each gains copy back for CPU argmax, coverage updates, and final result copy", flush=True)
+print("GPU warm-up call (including JIT compilation) is excluded; synchronization brackets each timed GPU call", flush=True)
+print("CPU call includes its algorithm and result construction; no GPU transfer applies", flush=True)
 
 greedy_gpu(*args, k=50)  # warm-up (JIT compile)
 res = {}
