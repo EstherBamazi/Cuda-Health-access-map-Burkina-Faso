@@ -14,11 +14,11 @@ Team's Google Drive (large data): https://drive.google.com/drive/folders/1Yb_laR
 | `src/optimisation.py` (placement of new facilities, MCLP greedy on GPU) | Cédric | Fatim |
 | `src/histogram.py` (histogram, sum, scan, access curve, maps) | Fatim | Ramzi |
 | `D1_health_access/cpu_baselines.py` (NumPy brute force, cKDTree) | Ramzi | Rayan |
-| `src/checks.py` (GPU vs CPU checks) | Ramzi | Rayan |
+| `src/checks.py` (GPU vs CPU checks, `python -m src.checks`) | Ramzi | Rayan |
 | `src/top_areas.py` (top 10 provinces and communes beyond 10 km) | Esther | all |
 | `report/` (D2 report) | Esther | all |
 
-`src/baselines.py` only holds a description; the CPU baselines are in `D1_health_access/cpu_baselines.py`.
+The CPU baselines are in `D1_health_access/cpu_baselines.py`; `src/baselines.py` loads them so code in `src/` can import them (`from src.baselines import kdtree_nearest`).
 
 ## Layout
 
@@ -52,6 +52,8 @@ python src/histogram.py --self-test                 # CPU and CUDA checks, inclu
 python -c "from src.optimisation import *; d = load_prepared_data('data/prepared/prepared_1km.npz'); dist, cov = calculate_initial_coverage(d['cell_x'], d['cell_y'], d['fac_x'], d['fac_y']); _, cand = prepare_candidates(dist, d['cell_row'], d['cell_col']); r = greedy_gpu(d['cell_x'], d['cell_y'], d['cell_pop'], cov, d['cell_x'][cand], d['cell_y'][cand], k=50); print(r['coverage_rate'])"
 # 6. top 10 provinces and communes beyond 10 km (needs data/boundaries/, see Data)
 python src/top_areas.py
+# 7. every GPU vs CPU check at once: distances vs cKDTree, histogram vs NumPy, MCLP
+python -m src.checks                                # add --grid 100m for the 100 m grid (MCLP skipped)
 ```
 
 For the 100 m grid, download `prepared_100m.npz` from the Drive into `data/prepared/` and replace `1km` with `100m` in steps 2 and 3 (`--runs 1` for the CPU baselines: brute force takes about 4 minutes). Step 3 writes `distances_100m.npy` (131 MB, not in the repo). For step 4 use 0.1 km bins: `python src/histogram.py --grid 100m --backend both --bin-width 0.1`. This needs 888 bins; the GPU histogram supports up to 1,024 (`MAX_BINS`). It also draws `distance_map_100m.png`, the map used in the report.
@@ -64,7 +66,7 @@ For the 100 m grid, download `prepared_100m.npz` from the Drive into `data/prepa
 |---|---|---|---|---|---|
 | Fresh venv from `pyproject.toml` (`uv pip install -e .`), RTX 4060 Laptop | 3.13 | 0.68.1 | `numba-cuda` 0.30.4 | 2.4.6 | all self-tests pass |
 | Local machine used for the report timings, RTX 4060 Laptop | 3.13 | 0.68.1 | built-in `numba.cuda` | 2.5.3 | all self-tests and runs pass |
-| Colab T4, Colab's preinstalled packages (checked 2026-12-18) | 3.13.18 | 0.64.0 | `numba-cuda` 0.28.2 | 2.4.6 | distance self-tests and 1 km runs pass |
+| Colab T4, Colab's preinstalled packages (checked 2026-12-18) | 3.13.18 | 0.64.0 | `numba-cuda` 0.28.2 | 2.4.6 | self-tests, 1 km and 100 m runs pass (100 m histogram: 888 bins, matches NumPy) |
 
 Keep `numpy<2.5` with `numba-cuda`: `numba-cuda` 0.30.4 imports `np.row_stack`, which NumPy 2.5 removed.
 

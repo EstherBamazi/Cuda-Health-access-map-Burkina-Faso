@@ -192,14 +192,14 @@ k = 50 sites on the 1 km grid, 2,925 candidates (one per 10 × 10 km block, out 
 
 | **Version** | **Time (s)** | **Coverage within 10 km** |
 |----|---:|---:|
-| CPU greedy (NumPy) | 481.4 (1 run) | 61.378 % |
-| GPU greedy (CUDA gains + shared-memory reduction, CPU argmax) | 0.97 (best of 3, after warm-up) | 61.378 % |
+| CPU greedy (NumPy) | 362.4 (best of 3) | 61.378 % |
+| GPU greedy (CUDA gains + shared-memory reduction, CPU argmax) | 0.81 (best of 3, after warm-up) | 61.378 % |
 
 **Table 7. MCLP greedy, CPU vs GPU (k = 50)**
 
-- The GPU version is about **240× to 500× faster** and picks **the same 50 sites in the same order**, with identical gains.
+- The GPU version is about **446× faster** (362.4 s vs 0.81 s) and picks **the same 50 sites in the same order**, with identical gains.
 - Each step evaluates 2,925 candidates against all 328,699 cells, about 9.6 × 10<sup>8</sup> distance tests per step, which is the same pattern as the distance kernel.
-- The CPU time is a single run and may be inflated: other jobs were running on the laptop at the same time. Cédric’s earlier CPU run took 230.2 s on another machine (`report/final_results/optimization_summary.csv`). Against that faster run the GPU is still about 240× faster, so 500× is the upper end of the range. The two CPU runs come from different machines, so a clean best-of-3 CPU rerun on the laptop would give the exact factor.
+- Both times are the best of 3 runs on the same laptop with nothing else running (CPU: 362.4, 396.4 and 457.8 s; GPU: 0.812 to 0.813 s). Earlier measurements are not used for the speed-up because they mix machines or load: a single CPU run of 481.4 s with other jobs running; Cédric’s best of 3 CPU runs on his own laptop, 368.3 s; and his first run, 230.2 s on another machine (`report/final_results/optimization_summary.csv`). The GPU was not timed on those machines.
 
 ## 6. Results: access to care
 
