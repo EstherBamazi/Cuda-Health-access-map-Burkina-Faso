@@ -58,7 +58,7 @@ Why a GPU: at 100 m there are 32.8 million populated cells and 962 facilities, s
 
 with *p<sub>i</sub>* the population of cell i and *D<sub>i</sub>* its distance to the nearest mapped facility.
 
-- **Limit:** the CUDA version supports at most 256 bands (`MAX_BINS`). The 100 m run uses 0.1 km bands (about 890 bands), so for 100 m the histogram was computed on the CPU.
+- **Limit:** the first CUDA version supported at most 256 bands, so the 100 m histogram (888 bands of 0.1 km) was first computed on the CPU. `MAX_BINS` is now 1,024 (4 KB of shared memory per block); the scan runs in one block with one thread per band, and 1,024 is the most threads a block can have. The GPU histogram now matches NumPy on the 100 m grid as well, with the same shares.
 
 ### 3.3 Where to put new facilities: MCLP (owner: Cédric)
 
@@ -219,7 +219,7 @@ k = 50 sites on the 1 km grid, 2,925 candidates (one per 10 × 10 km block, out 
 
 *Figure 1. Distance to the nearest mapped health facility, 100 m grid (km).*
 
-![Figure 2. Share of the population within d km of a mapped facility, 100 m grid.](courbe_accessibilite_100m.png)
+![Figure 2. Share of the population within d km of a mapped facility, 100 m grid.](accessibility_curve_100m.png)
 
 *Figure 2. Share of the population within d km of a mapped facility, 100 m grid.*
 
@@ -294,7 +294,7 @@ These are candidate locations for a planner to look at, not recommendations: rea
 - **1 of the 5 A’s.** We do not measure whether a facility has enough staff, beds and services for the people around it (Availability), whether people can pay (Affordability), whether they trust and choose modern care rather than self-treatment at the pharmacy or traditional medicine (Acceptability), or opening hours and waiting times (Accommodation).
 - **MCLP:** greedy is an approximation, and keeping one candidate per 10 × 10 km block may drop the best location. It also treats every facility as equal: a two-step floating catchment area index (2SFCA, Luo & Wang, 2003) would weigh each facility’s capacity (staff, beds) against the population around it.
 - **Population grid.** We use one dataset, WorldPop 2020. Hierink et al. (2022) compared six gridded population datasets across sub-Saharan Africa and found that the choice changes coverage estimates, more at subnational than at national level, so our province and commune figures carry this uncertainty too.
-- **GPU histogram:** limited to 256 bands, so the 100 m histogram ran on the CPU.
+- **GPU histogram:** at most 1,024 bands (one scan block); a finer histogram would need a multi-block scan.
 
 Data that could fill some of these gaps: DHS Burkina Faso (EDS 2021) for an asset-based wealth index and reported barriers to care; Meta’s Relative Wealth Index; the Malaria Atlas Project travel-time grids (Weiss et al., 2020), to compare with our straight-line distances.
 

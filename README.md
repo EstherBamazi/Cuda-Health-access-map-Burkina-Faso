@@ -12,10 +12,13 @@ Team's Google Drive (large data): https://drive.google.com/drive/folders/1Yb_laR
 | `src/prepare.py` (data prep: WorldPop, OSM, projection) | Rayan | Esther |
 | `src/distance_kernels.py` (naive + tiled distance, min-reduction, timing table) | Esther | Cédric |
 | `src/optimisation.py` (placement of new facilities, MCLP greedy on GPU) | Cédric | Fatim |
-| `src/histogram.py` (histogram, sum, scan, access curve) | Fatim | Ramzi |
-| `src/baselines.py` (NumPy, cKDTree) | Ramzi | Rayan |
+| `src/histogram.py` (histogram, sum, scan, access curve, maps) | Fatim | Ramzi |
+| `D1_health_access/cpu_baselines.py` (NumPy brute force, cKDTree) | Ramzi | Rayan |
 | `src/checks.py` (GPU vs CPU checks) | Ramzi | Rayan |
-| `report/` (D2 report, maps) | Fatim | all |
+| `src/top_areas.py` (top 10 provinces and communes beyond 10 km) | Esther | all |
+| `report/` (D2 report) | Esther | all |
+
+`src/baselines.py` only holds a description; the CPU baselines are in `D1_health_access/cpu_baselines.py`.
 
 ## Layout
 
@@ -25,18 +28,45 @@ Team's Google Drive (large data): https://drive.google.com/drive/folders/1Yb_laR
 | `data/` | Inputs and prepared grids, see [data/README.md](data/README.md) |
 | `data/extra/` | Extra datasets (e.g. `BFA_population_v1_1_gridded.tif`) |
 | `docs/` | Proposal sources, QGIS projects in `docs/qgis/` |
-| `notebooks/` | Colab / Kaggle notebooks for the GPU runs (T4) |
-| `report/` | Deliverables (PDF) |
+| `notebooks/` | Colab notebooks for the GPU runs: `D2_timing_T4.ipynb` (1 km and 100 m timing and checks on a T4) |
+| `report/` | Deliverables: D2 report (`.md`, `.docx`), figures, `final_results/` (MCLP and top 10 tables) |
 
 ## How to run
 
+In order, from the repository root. Steps 3 to 6 need an NVIDIA GPU (Colab T4 works).
+
 ```bash
-pip install -e .                              # or: uv sync
-python src/prepare.py --grid 1km              # data/prepared/prepared_1km.npz is already in the repo
-python src/prepare.py --grid 100m             # needs data/worldpop/bfa_ppp_2020.tif (Drive)
-python src/distance_kernels.py                # kernel self tests
-python src/distance_kernels.py --grid 1km     # distances + timing table (GPU)
+pip install -e .                                    # or: uv sync
+# 1. prepare (1 km is already in the repo; 100 m needs the WorldPop raster from the Drive)
+python src/prepare.py --grid 1km
+python src/prepare.py --grid 100m                   # needs data/worldpop/bfa_ppp_2020.tif (Drive)
+# 2. CPU baselines (NumPy brute force, cKDTree)
+python D1_health_access/cpu_baselines.py --prepared data/prepared/prepared_1km.npz
+# 3. distances on the GPU: self tests, then distances + timing table
+python src/distance_kernels.py
+python src/distance_kernels.py --grid 1km           # writes data/prepared/distances_1km.npy
+# 4. histogram, scan, access curve and distance map (writes to report/results/)
+python src/histogram.py --grid 1km --backend gpu
+python src/histogram.py --self-test                 # CPU and CUDA checks, including 887 bins
+# 5. MCLP greedy, 50 new sites
+python -c "from src.optimisation import *; d = load_prepared_data('data/prepared/prepared_1km.npz'); dist, cov = calculate_initial_coverage(d['cell_x'], d['cell_y'], d['fac_x'], d['fac_y']); _, cand = prepare_candidates(dist, d['cell_row'], d['cell_col']); r = greedy_gpu(d['cell_x'], d['cell_y'], d['cell_pop'], cov, d['cell_x'][cand], d['cell_y'][cand], k=50); print(r['coverage_rate'])"
+# 6. top 10 provinces and communes beyond 10 km (needs data/boundaries/, see Data)
+python src/top_areas.py
 ```
+
+For the 100 m grid, download `prepared_100m.npz` from the Drive into `data/prepared/` and replace `1km` with `100m` in steps 2 and 3 (`--runs 1` for the CPU baselines: brute force takes about 4 minutes). Step 3 writes `distances_100m.npy` (131 MB, not in the repo). For step 4 use 0.1 km bins: `python src/histogram.py --grid 100m --backend both --bin-width 0.1`. This needs 888 bins; the GPU histogram supports up to 1,024 (`MAX_BINS`). It also draws `distance_map_100m.png`, the map used in the report.
+
+## Tested environments
+
+`pyproject.toml` pins `numba==0.68.1`, the version the code was tested with (the tiled kernel avoids `min()`, which Numba 0.68 fails to type inside it). Two setups were run:
+
+| Where | Python | Numba | CUDA target | NumPy | Status |
+|---|---|---|---|---|---|
+| Fresh venv from `pyproject.toml` (`uv pip install -e .`), RTX 4060 Laptop | 3.13 | 0.68.1 | `numba-cuda` 0.30.4 | 2.4.6 | all self-tests pass |
+| Local machine used for the report timings, RTX 4060 Laptop | 3.13 | 0.68.1 | built-in `numba.cuda` | 2.5.3 | all self-tests and runs pass |
+| Colab T4, Colab's preinstalled packages (checked 2026-12-18) | 3.13.18 | 0.64.0 | `numba-cuda` 0.28.2 | 2.4.6 | distance self-tests and 1 km runs pass |
+
+Keep `numpy<2.5` with `numba-cuda`: `numba-cuda` 0.30.4 imports `np.row_stack`, which NumPy 2.5 removed.
 
 ## How we work
 
@@ -48,3 +78,5 @@ python src/distance_kernels.py --grid 1km     # distances + timing table (GPU)
 
 - Population: WorldPop 2020, DOI 10.5258/SOTON/WP00645, CC BY 4.0.
 - Facilities: © OpenStreetMap contributors, ODbL. Overpass snapshot 2026-12-04; 891 in Burkina Faso + 71 within 20 km of the border.
+- Administrative boundaries (for `src/top_areas.py`): OCHA COD-AB Burkina Faso, Humanitarian Data Exchange (`bfa_admin_boundaries.geojson.zip`), unzipped into `data/boundaries/`. Not committed (about 75 MB).
+- In the repo: `data/prepared/prepared_1km.npz` and `distances_1km.npy`. On the team Drive only (too large for git): the WorldPop rasters `bfa_ppp_2020.tif` and `bfa_ppp_2020_1km_Aggregated.tif`, and `prepared_100m.npz` (656 MB).
