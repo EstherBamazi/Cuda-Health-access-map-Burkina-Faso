@@ -31,7 +31,11 @@ from pathlib import Path
 import numpy as np
 
 BLOCK_SIZE = 256
-MAX_BINS = 256
+# 1,024 bins = 4 KB of float32 shared memory per block (limit 48 KB), and the
+# single-block scan needs one thread per bin: 1,024 is the maximum number of
+# threads per block on every CUDA GPU we use (T4, RTX 4060). Going further
+# would need a multi-block scan. The 100 m run uses 888 bins of 0.1 km.
+MAX_BINS = 1024
 DEFAULT_THRESHOLDS_KM = (5.0, 10.0, 20.0)
 
 
@@ -131,7 +135,7 @@ def weighted_histogram_cuda(distances_km, population, bin_width_km=1.0):
     The block-local histograms reduce global atomic contention. The result is
     float32 because CUDA shared-memory atomic additions are performed in float32.
     """
-    from numba import cuda, float32
+    from numba import cuda, float32, float64
 
     distances, pop = _validate_inputs(distances_km, population)
     edges = make_bin_edges(distances, bin_width_km)
@@ -159,10 +163,17 @@ def weighted_histogram_cuda(distances_km, population, bin_width_km=1.0):
 
         i = cuda.grid(1)
         if i < count:
-            distance = d_dist[i]
+            distance = float64(d_dist[i])
             bin_id = int(distance / width)
             if bin_id >= bins:
                 bin_id = bins - 1
+            # Same bin as np.histogram with float64 edges k * width: the
+            # division can land one bin off for distances on an edge
+            # (142 of 32.8 M cells with 0.1 km bins on the 100 m grid).
+            if bin_id > 0 and distance < bin_id * width:
+                bin_id -= 1
+            elif bin_id < bins - 1 and distance >= (bin_id + 1) * width:
+                bin_id += 1
             cuda.atomic.add(local_hist, bin_id, d_pop[i])
         cuda.syncthreads()
 
@@ -206,7 +217,7 @@ def weighted_histogram_cuda(distances_km, population, bin_width_km=1.0):
     d_hist = cuda.to_device(np.zeros(n_bins, dtype=np.float32))
     blocks = (distances.size + BLOCK_SIZE - 1) // BLOCK_SIZE
     _histogram_kernel[blocks, BLOCK_SIZE](
-        d_dist, d_pop, d_hist, n_bins, np.float32(bin_width_km), distances.size
+        d_dist, d_pop, d_hist, n_bins, np.float64(bin_width_km), distances.size
     )
     cuda.synchronize()
     return edges, d_hist.copy_to_host().astype(np.float64)
@@ -257,7 +268,9 @@ def inclusive_scan_cuda(values):
 
     d_values = cuda.to_device(values)
     d_result = cuda.device_array(values.size, dtype=np.float32)
-    _scan_kernel[1, BLOCK_SIZE](d_values, d_result, values.size)
+    # One thread per value, rounded up to a whole warp (at most MAX_BINS = 1024).
+    threads = ((values.size + 31) // 32) * 32
+    _scan_kernel[1, threads](d_values, d_result, values.size)
     cuda.synchronize()
     return d_result.copy_to_host().astype(np.float64)
 
@@ -280,18 +293,26 @@ def _save_csv(path, edges, histogram, cumulative):
 
 
 def _save_plots(output_dir, grid, edges, histogram, cumulative,
-                total_population, cell_x=None, cell_y=None, distances=None):
+                total_population, cell_x=None, cell_y=None, distances=None,
+                raster=None):
+    """Save the histogram, the accessibility curve and the distance map.
+
+    raster = (cell_row, cell_col, grid_shape, grid_transform) from the prepared
+    .npz draws the map as an image on the WorldPop grid (lon/lat, EPSG:4326);
+    without it the map falls back to a scatter of cell centres.
+    """
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     output_dir.mkdir(parents=True, exist_ok=True)
     x, y = accessibility_curve(edges, cumulative, total_population)
+    label = grid.replace("km", " km").replace("100m", "100 m")
 
     fig, ax = plt.subplots(figsize=(9, 5))
     ax.bar(edges[:-1], histogram, width=np.diff(edges), align="edge",
            edgecolor="black", linewidth=0.35)
-    ax.set(title=f"Population by distance band — {grid}",
+    ax.set(title=f"Population by distance band — {label} grid",
            xlabel="Distance to nearest health facility (km)",
            ylabel="Population")
     ax.grid(axis="y", alpha=0.25)
@@ -301,7 +322,7 @@ def _save_plots(output_dir, grid, edges, histogram, cumulative,
 
     fig, ax = plt.subplots(figsize=(9, 5))
     ax.plot(x, y, linewidth=2, label="Cumulative population")
-    ax.set(title=f"Health-facility accessibility — {grid}",
+    ax.set(title=f"Health-facility accessibility — {label} grid",
            xlabel="Maximum distance to nearest facility (km)",
            ylabel="Population within distance (%)",
            xlim=(0, float(edges[-1])), ylim=(0, 100))
@@ -311,7 +332,23 @@ def _save_plots(output_dir, grid, edges, histogram, cumulative,
     fig.savefig(output_dir / f"accessibility_curve_{grid}.png", dpi=180)
     plt.close(fig)
 
-    if cell_x is not None and cell_y is not None and distances is not None:
+    if raster is not None and distances is not None:
+        rows, cols, shape, t = raster
+        image = np.full((int(shape[0]), int(shape[1])), np.nan, dtype=np.float32)
+        image[rows, cols] = distances
+        extent = (t[2], t[2] + shape[1] * t[0], t[5] + shape[0] * t[4], t[5])
+        vmax = 10.0 * math.ceil(float(np.max(distances)) / 10.0)
+        fig, ax = plt.subplots(figsize=(11, 7.5))
+        im = ax.imshow(image, extent=extent, cmap="viridis", vmin=0, vmax=vmax,
+                       interpolation="nearest")
+        fig.colorbar(im, ax=ax, shrink=0.8,
+                     label="Distance to nearest mapped health facility (km)")
+        ax.set(title=f"Distance to the nearest mapped health facility — {label} grid",
+               xlabel="Longitude (°)", ylabel="Latitude (°)")
+        fig.tight_layout()
+        fig.savefig(output_dir / f"distance_map_{grid}.png", dpi=220)
+        plt.close(fig)
+    elif cell_x is not None and cell_y is not None and distances is not None:
         fig, ax = plt.subplots(figsize=(8, 8))
         points = ax.scatter(cell_x, cell_y, c=distances, s=1,
                             cmap="viridis", rasterized=True)
@@ -350,6 +387,11 @@ def run(grid="1km", backend="both", bin_width_km=1.0, root=None,
         population = np.asarray(data["cell_pop"], dtype=np.float32)
         cell_x = np.asarray(data["cell_x"], dtype=np.float32) if "cell_x" in data else None
         cell_y = np.asarray(data["cell_y"], dtype=np.float32) if "cell_y" in data else None
+        raster = None
+        if make_map and all(k in data for k in
+                            ("cell_row", "cell_col", "grid_shape", "grid_transform")):
+            raster = (data["cell_row"], data["cell_col"],
+                      data["grid_shape"], data["grid_transform"])
     distances = np.load(distance_file, mmap_mode="r")
     distances, population = _validate_inputs(distances, population)
 
@@ -378,7 +420,7 @@ def run(grid="1km", backend="both", bin_width_km=1.0, root=None,
     _save_plots(output_dir, grid, edges, histogram, cumulative,
                 total, cell_x if make_map else None,
                 cell_y if make_map else None,
-                distances if make_map else None)
+                distances if make_map else None, raster=raster)
 
     print(f"Grid: {grid}")
     print(f"Populated cells: {len(population):,}")
@@ -415,17 +457,18 @@ def self_test():
     assert np.isclose(shares[20.0]["population"], 45.0)
     print("NumPy histogram, inclusive scan and access thresholds: PASS")
 
-    # The CPU reference must also handle the 100 m workload (> MAX_BINS).
+    # The CPU reference must also handle the 100 m workload: 0.1 km bins up
+    # to 88.7 km, more than the 256 bins of the first GPU version.
     dense_distances = np.linspace(0.0, 88.7, 1000, dtype=np.float32)
     dense_population = np.ones(dense_distances.size, dtype=np.float32)
     dense_edges, dense_hist = weighted_histogram_numpy(
         dense_distances, dense_population, bin_width_km=0.1
     )
-    assert len(dense_hist) > MAX_BINS
+    assert len(dense_hist) > 256
     assert np.isclose(dense_hist.sum(), dense_population.sum())
     dense_scan = inclusive_scan_numpy(dense_hist)
     assert np.isclose(dense_scan[-1], dense_population.sum())
-    print("CPU histogram and scan with >256 bins (100 m mode): PASS")
+    print(f"CPU histogram and scan with {len(dense_hist)} bins (100 m mode): PASS")
 
     if _cuda_available():
         edges_gpu, hist_gpu = weighted_histogram_cuda(distances, population)
@@ -433,6 +476,51 @@ def self_test():
         assert np.allclose(hist_gpu, hist, rtol=2e-4, atol=1e-2)
         assert np.allclose(scan_gpu, cumulative, rtol=2e-4, atol=1e-2)
         print("CUDA histogram and inclusive scan: PASS")
+
+        # 100 m mode on the GPU: up to MAX_BINS bins, one scan thread per bin.
+        _, dense_gpu = weighted_histogram_cuda(
+            dense_distances, dense_population, bin_width_km=0.1
+        )
+        assert np.allclose(dense_gpu, dense_hist, rtol=2e-4, atol=1e-2)
+        assert np.allclose(inclusive_scan_cuda(dense_gpu), dense_scan,
+                           rtol=2e-4, atol=1e-2)
+        print(f"CUDA histogram and scan with {len(dense_hist)} bins: PASS")
+
+        # High-contention atomic case: every input contributes to one bin.
+        collision_distances = np.full(100_000, 5.25, dtype=np.float32)
+        collision_population = np.ones(collision_distances.size, dtype=np.float32)
+        _, collision_hist = weighted_histogram_cuda(
+            collision_distances, collision_population, bin_width_km=1.0
+        )
+        assert collision_hist[5] == collision_population.size
+        assert float(collision_hist.sum()) == collision_population.size
+        print("CUDA high-contention shared histogram (100,000 updates to one bin): PASS")
+
+        # Exercise the one-block scan at one value and around warp/block edges,
+        # including a non-power-of-two count and the maximum supported length.
+        for scan_size in (1, 31, 32, 33, 255, 256, 257, MAX_BINS):
+            scan_input = np.ones(scan_size, dtype=np.float32)
+            scan_result = inclusive_scan_cuda(scan_input)
+            assert np.array_equal(scan_result, np.arange(1, scan_size + 1,
+                                                         dtype=np.float64))
+        print("CUDA scan lengths 1/31/32/33/255/256/257/1024: PASS")
+
+        # Distances exactly on a 0.1 km edge go to the same bin as np.histogram.
+        on_edges = (np.arange(1, 888, dtype=np.float64) * 0.1).astype(np.float32)
+        weights = np.ones(on_edges.size, dtype=np.float32)
+        _, ref_edges = weighted_histogram_numpy(on_edges, weights, 0.1)
+        _, gpu_edges = weighted_histogram_cuda(on_edges, weights, 0.1)
+        assert np.array_equal(gpu_edges, ref_edges)
+        print("CUDA bin assignment on bin edges matches np.histogram: PASS")
+
+        # More bins than MAX_BINS must still be refused, not silently wrong.
+        try:
+            weighted_histogram_cuda(np.array([0.0, 120.0], np.float32),
+                                    np.ones(2, np.float32), 0.1)
+        except ValueError:
+            print(f"More than {MAX_BINS} bins refused: PASS")
+        else:
+            raise AssertionError("weighted_histogram_cuda accepted too many bins")
     else:
         print("CUDA tests skipped: no CUDA device/runtime detected.")
 

@@ -1,0 +1,13 @@
+# 2026-12-18, time_mclp.py (now src/time_mclp.py), RTX 4060 Laptop, nothing else running (source of Table 7)
+machine: Intel64 Family 6 Model 183 Stepping 1, GenuineIntel | GPU: b'NVIDIA GeForce RTX 4060 Laptop GPU'
+2925 candidates, k = 50
+GPU run 1: 0.812 s  coverage 61.378%
+GPU run 2: 0.813 s  coverage 61.378%
+GPU run 3: 0.813 s  coverage 61.378%
+GPU best of 3: 0.812 s
+CPU run 1: 362.434 s  coverage 61.378%
+CPU run 2: 396.447 s  coverage 61.378%
+CPU run 3: 457.815 s  coverage 61.378%
+CPU best of 3: 362.434 s
+same 50 sites in same order: True
+speed-up (best CPU / best GPU): 446x

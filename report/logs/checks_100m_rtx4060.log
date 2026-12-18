@@ -1,0 +1,19 @@
+# 2026-12-18, python -m src.checks --grid 100m, RTX 4060 Laptop
+== self-tests (synthetic data)
+naive: OK (max abs err 3.81e-06 km)
+tiled: OK (max abs err 3.81e-06 km)
+zero distance: OK
+N = 5 (< TILE): OK
+M = 1: OK
+NumPy histogram, inclusive scan and access thresholds: PASS
+CPU histogram and scan with 887 bins (100 m mode): PASS
+CUDA histogram and inclusive scan: PASS
+CUDA histogram and scan with 887 bins: PASS
+CUDA bin assignment on bin edges matches np.histogram: PASS
+More than 1024 bins refused: PASS
+== real data, 100m grid
+distances, GPU tiled vs cKDTree: PASS (32,804,004 cells, max abs diff 0.0153 m)
+non-square crop, rows 3000-3776 x cols 4100-5332 (777 x 1233), GPU tiled vs NumPy brute force: PASS (953,281 populated cells, max abs diff 0.0019 m)
+histogram + scan, GPU vs NumPy (888 bins of 0.1 km): PASS; within 5/10/20 km: 38.23% / 52.88% / 72.34%
+MCLP check skipped: the MCLP runs on the 1 km grid only.
+== ALL CHECKS PASS

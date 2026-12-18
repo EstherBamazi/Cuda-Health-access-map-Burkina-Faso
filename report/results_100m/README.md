@@ -1,68 +1,73 @@
-# Résultats de la grille 100 m
+# 100 m grid results
 
-Cette page présente les résultats de l'analyse CPU réalisée sur les données de la grille 100 m du Burkina Faso.
+This page gives the results of the CPU analysis run on the Burkina Faso 100 m grid data.
 
-## Carte des distances
+## Distance map
 
-- Aperçu PNG : [distance_map_100m.png](../distance_map_100m.png) (image disponible dans le dépôt).
-- GeoTIFF complet : [consulter / télécharger sur Google Drive](https://drive.google.com/file/d/1b867E5n1SJOMQp1TcNuw1KheDfDPk6U5/view?usp=sharing).
+- PNG preview: [distance_map_100m.png](../distance_map_100m.png) (in the repository; English version made with `src/histogram.py`, see below).
+- Full GeoTIFF: [view / download on Google Drive](https://drive.google.com/file/d/1b867E5n1SJOMQp1TcNuw1KheDfDPk6U5/view?usp=sharing).
 
-Le GeoTIFF conserve les distances en kilomètres et les métadonnées géographiques :
-- Dimensions : 9 509 colonnes × 6 818 lignes.
-- CRS : EPSG:4326.
-- Valeur NoData : -9999.
-- Type : Float32, compression DEFLATE.
+The GeoTIFF keeps the distances in kilometres and the geographic metadata:
+- Size: 9,509 columns × 6,818 rows.
+- CRS: EPSG:4326.
+- NoData value: -9999.
+- Type: Float32, DEFLATE compression.
 
-## Contrôles des données et de la carte
+## Data and map checks
 
-- 32 804 004 cellules et 32 804 004 distances, dans le même ordre.
-- Coordonnées et distances finies : aucune valeur NaN.
-- Les indices de lignes et de colonnes sont dans les limites de la grille.
-- Les distances ont été replacées dans le raster avec `cell_row` et `cell_col` issus de `prepared_100m.npz`.
-- Distance minimale : 0,002127 km.
-- Distance maximale : 88,74585 km.
+- 32,804,004 cells and 32,804,004 distances, in the same order.
+- Coordinates and distances are finite: no NaN values.
+- Row and column indices are inside the grid.
+- The distances were put back into the raster with `cell_row` and `cell_col` from `prepared_100m.npz`.
+- Smallest distance: 0.002127 km.
+- Largest distance: 88.74585 km.
 
-## Indicateurs pondérés par la population
+## Population-weighted indicators
 
-| Indicateur | Population | Pourcentage |
+| Indicator | Population | Share |
 |---|---:|---:|
-| À 5 km ou moins | 8 728 861,23 | 38,23 % |
-| À 10 km ou moins | 12 073 324,82 | 52,88 % |
-| À 20 km ou moins | 16 516 253,80 | 72,34 % |
+| Within 5 km | 8,728,861.23 | 38.23% |
+| Within 10 km | 12,073,324.82 | 52.88% |
+| Within 20 km | 16,516,253.80 | 72.34% |
 
-Population totale utilisée : 22 832 358,65.
+Total population used: 22,832,358.65.
 
-## Reproduire l'analyse 100 m
+## Reproducing the 100 m analysis
 
-L'analyse CPU a été exécutée avec succès dans Google Colab sur les données réelles, avec une largeur de classe de 0,1 km. Pour la reproduire, utiliser les chemins correspondant aux fichiers de données disponibles :
+The CPU analysis ran successfully in Google Colab on the real data, with 0.1 km bins. To reproduce it, use the paths of your own copies of the data files:
 
 ```bash
 python src/histogram.py --grid 100m --backend cpu --bin-width 0.1 \
-  --prepared /chemin/vers/prepared_100m.npz \
-  --distances /chemin/vers/distances_100m.npy \
-  --output-dir /chemin/vers/results_100m --no-map
+  --prepared /path/to/prepared_100m.npz \
+  --distances /path/to/distances_100m.npy \
+  --output-dir /path/to/results_100m --no-map
 ```
 
-Les options `--prepared`, `--distances`, `--output-dir` et `--no-map` sont disponibles dans `src/histogram.py`. L'option `--no-map` évite de générer un nuage de points très volumineux ; l'aperçu PNG et le GeoTIFF sont fournis séparément.
+The `--prepared`, `--distances`, `--output-dir` and `--no-map` options are available in `src/histogram.py`. `--no-map` skips the distance map.
 
-Résultats de l'exécution réelle :
-- Histogramme CPU et somme cumulative : terminés.
-- Nombre de cellules : 32 804 004.
-- Population totale : 22 832 358,65.
-- Distance maximale : 88,746 km.
-- Population à 5 km ou moins : 38,23 %.
-- Population à 10 km ou moins : 52,88 %.
-- Population à 20 km ou moins : 72,34 %.
+Results of the real run:
+- CPU histogram and cumulative sum: completed.
+- Number of cells: 32,804,004.
+- Total population: 22,832,358.65.
+- Largest distance: 88.746 km.
+- Population within 5 km: 38.23%.
+- Population within 10 km: 52.88%.
+- Population within 20 km: 72.34%.
 
-Les trois fichiers suivants ont été générés et leur présence ainsi que leurs tailles ont été vérifiées dans le dossier Google Drive `resultats_100m_repro` :
-- `accessibility_100m.csv`
-- `histogram_100m.png`
-- `accessibility_curve_100m.png`
+The run writes three files. All three are in the repository:
+- [`accessibility_100m.csv`](accessibility_100m.csv), in this folder: population per 0.1 km band and the cumulative share, 888 bands (regenerated on 2026-12-18 with `--backend both`, same shares as above);
+- [`histogram_100m.png`](../histogram_100m.png) and [`accessibility_curve_100m.png`](../accessibility_curve_100m.png), in `report/`, used in the D2 report.
 
-Ces trois fichiers ne sont pas ajoutés au dépôt par cette documentation.
+A first copy of these files was also kept in the Google Drive folder `resultats_100m_repro`.
 
-## Limite GPU
+## GPU histogram at 100 m (update)
 
-La version CUDA actuelle de l'histogramme et du scan est limitée à 256 classes. L'histogramme 100 m utilise environ 890 classes avec des intervalles de 0,1 km ; la voie CPU est donc celle validée pour cette résolution. Les tests CUDA du projet concernent la grille 1 km.
+The first CUDA version of the histogram and scan was limited to 256 bins, so the CPU path was the validated one at 100 m (888 bins of 0.1 km). `MAX_BINS` is now 1,024 and the scan runs one thread per bin, so the GPU path also runs at 100 m:
 
-Le GeoTIFF complet est conservé sur Google Drive afin d'éviter d'ajouter un fichier volumineux au dépôt Git.
+```bash
+python src/histogram.py --grid 100m --backend both --bin-width 0.1
+```
+
+On the RTX 4060 Laptop this prints `GPU histogram and prefix scan: PASS (compared with NumPy)` with the same shares as above (38.23 / 52.88 / 72.34%). Without `--no-map` it also writes `distance_map_100m.png` as an image on the WorldPop grid (longitude/latitude); the copy in `report/` was made this way.
+
+The full GeoTIFF is kept on Google Drive so that a large file is not added to the Git repository.

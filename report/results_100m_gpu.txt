@@ -1,0 +1,14 @@
+32804004 cells, 962 facilities, min 0.00 km, max 88.75 km -> distances_100m.npy
+method                       time (ms)        dist/s  vs NumPy
+GPU naive                       220.30     1.433e+11         -
+GPU tiled                       134.44     2.347e+11         -
+GPU tiled, with copies          244.32     1.292e+11         -
+dataset     : prepared_100m.npz
+cells       : 32,804,004
+facilities  : 962
+brute force : 263.046925 s (best of 1)
+cKDTree     : 19.451537 s (best of 1)
+match       : True  (np.allclose rtol=1e-5, max abs diff 0.007812 m)
+pop <=  5 km :  38.23%
+pop <= 10 km :  52.88%
+pop <= 20 km :  72.34%
