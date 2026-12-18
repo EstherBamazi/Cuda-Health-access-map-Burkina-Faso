@@ -29,7 +29,7 @@ The CPU baselines are in `D1_health_access/cpu_baselines.py`; `src/baselines.py`
 | `data/` | Inputs and prepared grids, see [data/README.md](data/README.md) |
 | `data/extra/` | Extra datasets (e.g. `BFA_population_v1_1_gridded.tif`) |
 | `docs/` | Proposal sources, QGIS projects in `docs/qgis/` |
-| `notebooks/` | Colab notebooks for the GPU runs: `D2_timing_T4.ipynb` (1 km and 100 m timing and checks on a T4) |
+| `notebooks/` | Colab notebooks: `D2_timing_T4.ipynb` (1 km and 100 m timing and checks on a T4), `optimisation_mclp.ipynb` (Cédric's MCLP run that made `report/final_results/`) |
 | `report/` | Deliverables: D2 report (`.md`, `.docx`, `.pdf`), the three 100 m figures used in the report, `final_results/` (MCLP tables and maps from Cédric's run, top 10 tables from step 6), `results_100m/` and `results_100m_gpu.txt` (100 m run logs) |
 
 ## How to run
@@ -51,7 +51,7 @@ python src/distance_kernels.py --grid 1km           # writes data/prepared/dista
 python src/histogram.py --grid 1km --backend gpu
 python src/histogram.py --self-test                 # CPU and CUDA checks, including 887 bins
 # 5. MCLP greedy, 50 new sites
-python -c "from src.optimisation import *; d = load_prepared_data('data/prepared/prepared_1km.npz'); dist, cov = calculate_initial_coverage(d['cell_x'], d['cell_y'], d['fac_x'], d['fac_y']); _, cand = prepare_candidates(dist, d['cell_row'], d['cell_col']); r = greedy_gpu(d['cell_x'], d['cell_y'], d['cell_pop'], cov, d['cell_x'][cand], d['cell_y'][cand], k=50); print(r['coverage_rate'])"
+python src/optimisation.py --k 50 --backend gpu      # prints the 50 sites and the coverage (61.38 %); --backend cpu takes about 6 minutes
 # 6. top 10 provinces and communes beyond 10 km (needs data/boundaries/, see Data)
 python src/top_areas.py
 # 7. every GPU vs CPU check at once: distances vs cKDTree, histogram vs NumPy, MCLP
