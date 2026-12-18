@@ -1,0 +1,29 @@
+# 2026-12-18 rerun for the record, RTX 4060 Laptop, numba 0.68.1, numpy 2.5.3. Table 3 of the report comes from an earlier run of the same commands: the GPU rows match it; the CPU rows are faster in this rerun (brute force 2,610 vs 2,707 ms, 4 %; cKDTree 32.4 vs 38.3 ms, 15 %), so the speed-ups vs cKDTree in Table 3 are on the conservative side.
+## python src/distance_kernels.py --grid 1km (run 1)
+328699 cells, 962 facilities, min 0.00 km, max 87.77 km -> distances_1km.npy
+method                       time (ms)        dist/s  vs NumPy
+GPU naive                         2.33     1.356e+11         -
+GPU tiled                         1.39     2.281e+11         -
+GPU tiled, with copies            4.41     7.173e+10         -
+## python src/distance_kernels.py --grid 1km (run 2)
+328699 cells, 962 facilities, min 0.00 km, max 87.77 km -> distances_1km.npy
+method                       time (ms)        dist/s  vs NumPy
+GPU naive                         2.32     1.361e+11         -
+GPU tiled                         1.39     2.281e+11         -
+GPU tiled, with copies            4.26     7.423e+10         -
+## python src/distance_kernels.py --grid 1km (run 3)
+328699 cells, 962 facilities, min 0.00 km, max 87.77 km -> distances_1km.npy
+method                       time (ms)        dist/s  vs NumPy
+GPU naive                         2.31     1.368e+11         -
+GPU tiled                         1.39     2.283e+11         -
+GPU tiled, with copies            4.33     7.308e+10         -
+## python D1_health_access/cpu_baselines.py --prepared data/prepared/prepared_1km.npz
+dataset     : prepared_1km.npz
+cells       : 328,699
+facilities  : 962
+brute force : 2.609690 s (best of 3)
+cKDTree     : 0.032427 s (best of 3)
+match       : True  (np.allclose rtol=1e-5, max abs diff 0.007812 m)
+pop <=  5 km :  38.24%
+pop <= 10 km :  52.86%
+pop <= 20 km :  72.31%
