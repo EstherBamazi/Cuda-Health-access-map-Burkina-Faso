@@ -58,7 +58,7 @@ Why a GPU: at 100 m there are 32.8 million populated cells and 962 facilities, s
 
 with *p<sub>i</sub>* the population of cell i and *D<sub>i</sub>* its distance to the nearest mapped facility.
 
-- **Limit:** the first CUDA version supported at most 256 bands, so the 100 m histogram (888 bands of 0.1 km) was first computed on the CPU. `MAX_BINS` is now 1,024 (4 KB of shared memory per block); the scan runs in one block with one thread per band, and 1,024 is the most threads a block can have. The GPU histogram now matches NumPy on the 100 m grid as well, with the same shares.
+- **Limit:** the first CUDA version supported at most 256 bands, so the 100 m histogram (888 bands of 0.1 km) was first computed on the CPU. `MAX_BINS` is now 1,024 (4 KB of shared memory per block); the scan runs in one block with one thread per band, and 1,024 is the most threads a block can have. The GPU histogram now matches NumPy on the 100 m grid as well, with the same shares. The histogram self-test uses synthetic distances up to exactly 88.7 km, which need 887 bands; the real 100 m grid reaches 88.746 km, so it needs 888.
 
 ### 3.3 Where to put new facilities: MCLP (owner: Cédric)
 
@@ -88,6 +88,7 @@ with *p<sub>i</sub>* the population of cell i and *D<sub>i</sub>* its distance t
 | GPU histogram and scan vs NumPy, 1 km grid (Tesla T4) | Pass; differences at the 1-person level due to float32 atomics |
 | 1 km shares, CPU vs GPU | Identical: 38.24 % / 52.86 % / 72.31 % |
 | GPU tiled vs CPU cKDTree on the full 100 m grid, 32.8 M cells (Tesla T4) | Pass, max abs difference 1.5 cm |
+| GPU tiled vs CPU NumPy brute force on a non-square 100 m crop, 777 rows × 1,233 columns, 953,281 populated cells (RTX 4060 Laptop, as planned in D1) | Pass, max abs difference 1.9 mm |
 | 100 m shares, GPU distances vs Fatoumata’s CPU run | Identical: 38.23 % / 52.88 % / 72.34 % |
 
 **Table 2. Correctness checks**
@@ -198,6 +199,7 @@ k = 50 sites on the 1 km grid, 2,925 candidates (one per 10 × 10 km block, out 
 **Table 7. MCLP greedy, CPU vs GPU (k = 50)**
 
 - The GPU version is about **446× faster** (362.4 s vs 0.81 s) and picks **the same 50 sites in the same order**, with identical gains.
+- Both times cover the whole greedy call, from the prepared arrays to the 50 sites. For the GPU this includes copying the cell and candidate arrays to the GPU, allocating the gains array, copying the 2,925 gains back after each of the 50 steps for the argmax on the CPU, and copying the coverage mask back at the end. It excludes JIT compilation (a warm-up run comes first) and the candidate preparation, which both versions share.
 - Each step evaluates 2,925 candidates against all 328,699 cells, about 9.6 × 10<sup>8</sup> distance tests per step, which is the same pattern as the distance kernel.
 - Both times are the best of 3 runs on the same laptop with nothing else running (CPU: 362.4, 396.4 and 457.8 s; GPU: 0.812 to 0.813 s). Earlier measurements are not used for the speed-up because they mix machines or load: a single CPU run of 481.4 s with other jobs running; Cédric’s best of 3 CPU runs on his own laptop, 368.3 s; and his first run, 230.2 s on another machine (`report/final_results/optimization_summary.csv`). The GPU was not timed on those machines.
 
@@ -314,7 +316,7 @@ Our model measures one thing well: the straight-line distance from every populat
 
 ## 11. Work split
 
-The work was shared equally (about 20 % each); each member owned one part and reviewed another through pull requests on the shared repository.
+Each member owned one part and was named reviewer of another (Table 12). Reviews were mostly done in the team chat, not recorded on GitHub: the pull requests (#1–#7) show no formal reviews, and some work was committed directly to `main`. NIKIEMA Ramzi wrote the CPU baselines (PR #6); the combined GPU vs CPU check script (`src/checks.py`, `python -m src.checks`) was completed by BAMAZI Esther before the deadline.
 
 | **Member** | **Owns** | **Reviews** |
 |----|----|----|

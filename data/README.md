@@ -9,6 +9,10 @@ Not in git, except the facilities and `prepared/prepared_1km.npz`. Get the rest 
 | `facilities/facilities_all_20261204.csv` | 962 OSM facilities (891 in BFA + 71 within 20 km of the border), the kernel input | yes |
 | `facilities/cross_border/` | Border (geoBoundaries) and Overpass queries + responses, snapshot 2026-12-04 | yes |
 | `prepared/prepared_1km.npz` | 1 km grid ready for the kernels, 6.6 MB | yes |
-| `prepared/prepared_100m.npz` | 100 m grid, 656 MB | no, `python src/prepare.py --grid 100m` |
+| `prepared/prepared_100m.npz` | 100 m grid, 656 MB | no: team Drive, or `python src/prepare.py --grid 100m` from the WorldPop raster above |
+| `prepared/distances_100m.npy` | nearest-facility distances on the 100 m grid, 131 MB | no, `python src/distance_kernels.py --grid 100m` |
+| `boundaries/` | OCHA COD-AB admin boundaries for `src/top_areas.py`, about 75 MB unzipped | no (OCHA COD-AB, Humanitarian Data Exchange) |
+
+SHA-256 sums of the files we used are in the main [README](../README.md#data).
 
 Sources: WorldPop, DOI 10.5258/SOTON/WP00645, CC BY 4.0. © OpenStreetMap contributors, ODbL.

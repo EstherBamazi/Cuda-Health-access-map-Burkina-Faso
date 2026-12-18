@@ -14,7 +14,7 @@ Team's Google Drive (large data): https://drive.google.com/drive/folders/1Yb_laR
 | `src/optimisation.py` (placement of new facilities, MCLP greedy on GPU) | Cédric | Fatim |
 | `src/histogram.py` (histogram, sum, scan, access curve, maps) | Fatim | Ramzi |
 | `D1_health_access/cpu_baselines.py` (NumPy brute force, cKDTree) | Ramzi | Rayan |
-| `src/checks.py` (GPU vs CPU checks, `python -m src.checks`) | Ramzi | Rayan |
+| `src/checks.py` (GPU vs CPU checks, `python -m src.checks`): MCLP checks by Cédric; distance and histogram checks and `run_all` by Esther | Ramzi (planned) | Rayan |
 | `src/top_areas.py` (top 10 provinces and communes beyond 10 km) | Esther | all |
 | `report/` (D2 report) | Esther | all |
 
@@ -56,13 +56,13 @@ python src/top_areas.py
 python -m src.checks                                # add --grid 100m for the 100 m grid (MCLP skipped)
 ```
 
-For the 100 m grid, download `prepared_100m.npz` from the Drive into `data/prepared/` and replace `1km` with `100m` in steps 2 and 3 (`--runs 1` for the CPU baselines: brute force takes about 4 minutes). Step 3 writes `distances_100m.npy` (131 MB, not in the repo). For step 4 use 0.1 km bins: `python src/histogram.py --grid 100m --backend both --bin-width 0.1`. This needs 888 bins; the GPU histogram supports up to 1,024 (`MAX_BINS`). It also draws `distance_map_100m.png`. The three 100 m figures in the report (`histogram_100m.png`, `accessibility_curve_100m.png`, `distance_map_100m.png`) are copies of this run's output, moved from `report/results/` to `report/`.
+For the 100 m grid, download `prepared_100m.npz` from the Drive into `data/prepared/` (or, without Drive access, download `bfa_ppp_2020.tif` from WorldPop, link in [data/README.md](data/README.md), and run `python src/prepare.py --grid 100m`; check it against the SHA-256 below) and replace `1km` with `100m` in steps 2 and 3 (`--runs 1` for the CPU baselines: brute force takes about 4 minutes). Step 3 writes `distances_100m.npy` (131 MB, not in the repo). For step 4 use 0.1 km bins: `python src/histogram.py --grid 100m --backend both --bin-width 0.1`. This needs 888 bins; the GPU histogram supports up to 1,024 (`MAX_BINS`). It also draws `distance_map_100m.png`. The three 100 m figures in the report (`histogram_100m.png`, `accessibility_curve_100m.png`, `distance_map_100m.png`) are copies of this run's output, moved from `report/results/` to `report/`.
 
 ## Where each number in the report comes from
 
 | Report | Numbers | Saved output in the repo | Command |
 |---|---|---|---|
-| Table 2 | GPU vs CPU checks, shares 38.24 / 52.86 / 72.31 % (1 km), 38.23 / 52.88 / 72.34 % (100 m) | `report/benchmark_cpu_gpu_1km.md`, `report/results_100m/README.md`, `report/results_100m_gpu.txt` | `python -m src.checks` (add `--grid 100m`) |
+| Table 2 | GPU vs CPU checks, including the non-square 100 m crop; shares 38.24 / 52.86 / 72.31 % (1 km), 38.23 / 52.88 / 72.34 % (100 m) | `report/logs/checks_100m_rtx4060.log`, `report/benchmark_cpu_gpu_1km.md`, `report/results_100m/` (README and `accessibility_100m.csv`), `report/results_100m_gpu.txt` | `python -m src.checks` (add `--grid 100m`) |
 | Table 3 | 1 km, RTX 4060 Laptop | `report/logs/distances_1km_rtx4060.log` (rerun of 2026-12-18: GPU rows identical, CPU rows 4–15 % faster than in the table) | `python src/distance_kernels.py --grid 1km`, `python D1_health_access/cpu_baselines.py --prepared data/prepared/prepared_1km.npz` |
 | Tables 4 and 5 | 1 km and 100 m, Tesla T4 | saved cell outputs of `notebooks/D2_timing_T4.ipynb` (cells 5, 6, 10, 11) | run the notebook on Colab |
 | Table 6 | histogram end to end, Tesla T4 | `report/benchmark_cpu_gpu_1km.md` | see that file |
@@ -83,11 +83,19 @@ The 4.39 ms "with copies" run mentioned under Table 4 was not saved; the report 
 
 Keep `numpy<2.5` with `numba-cuda`: `numba-cuda` 0.30.4 imports `np.row_stack`, which NumPy 2.5 removed.
 
-## How we work
+## How we worked
 
-- One branch per person (`esther`, `rayan`, `cedric`, `fatim`, `ramzi`). Nobody pushes to `main`.
-- Every change goes to `main` through a pull request, approved by the reviewer in the table above.
-- First milestone: the whole pipeline on the 1 km grid, checked against NumPy, before the 100 m run.
+The plan was one branch per person, every change to `main` through a pull request approved by the reviewer in the table above, and the whole pipeline on the 1 km grid, checked against NumPy, before the 100 m run.
+
+What happened: the 1 km pipeline was checked before the 100 m run, but reviews were mostly done in the team chat, not recorded on GitHub. The pull requests show no formal reviews, and some work was committed directly to `main`.
+
+| Member (GitHub) | Pull requests | Work that reached the repository |
+|---|---|---|
+| Esther (`EstherBamazi`) | branch `esther` (not yet merged) | repo layout, distance kernels, report, T4 notebook, top 10 areas, timing logs, the distance and histogram parts of `src/checks.py`; merged #6 |
+| Rayan (`RayanLoue`) | none (files committed to `main`) | `src/prepare.py`, prepared 1 km grid, facility data |
+| Cédric (`Cedric-devlab`) | #7 (open: MCLP notebook, regional boundaries) | `src/optimisation.py`, MCLP checks in `src/checks.py`, `report/final_results/` (committed to `main`) |
+| Fatoumata (`fatoumatadiabate2489`, commits as `FatimDbt`) | #1–#5 | `src/histogram.py`, `report/benchmark_cpu_gpu_1km.md`, `report/results_100m/` |
+| Ramzi (`Nikara2`) | #6 (commit `c0dfb7a`, recorded as "Your Name" in git) | `D1_health_access/cpu_baselines.py` |
 
 ## Data
 

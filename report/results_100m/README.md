@@ -54,10 +54,11 @@ Results of the real run:
 - Population within 10 km: 52.88%.
 - Population within 20 km: 72.34%.
 
-The three files below were generated, and their presence and sizes were checked in the Google Drive folder `resultats_100m_repro`:
-- `accessibility_100m.csv`
-- `histogram_100m.png`
-- `accessibility_curve_100m.png`
+The run writes three files. All three are in the repository:
+- [`accessibility_100m.csv`](accessibility_100m.csv), in this folder: population per 0.1 km band and the cumulative share, 888 bands (regenerated on 2026-12-18 with `--backend both`, same shares as above);
+- [`histogram_100m.png`](../histogram_100m.png) and [`accessibility_curve_100m.png`](../accessibility_curve_100m.png), in `report/`, used in the D2 report.
+
+A first copy of these files was also kept in the Google Drive folder `resultats_100m_repro`.
 
 ## GPU histogram at 100 m (update)
 

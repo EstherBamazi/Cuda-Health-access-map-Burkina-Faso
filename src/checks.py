@@ -117,6 +117,29 @@ def check_distances(prepared, rtol=1e-5):
     return ok, gpu_km
 
 
+def check_crop(prepared, rows=(3000, 3777), cols=(4100, 5333), rtol=1e-5):
+    """D1 check: GPU tiled vs NumPy brute force on a non-square window of the grid.
+
+    The default window is 777 rows x 1,233 columns of the 100 m grid, so the
+    number of cells is not a multiple of the block size.
+    """
+    from .baselines import brute_force_nearest
+    from .distance_kernels import nearest_distance_km
+
+    keep = ((prepared["cell_row"] >= rows[0]) & (prepared["cell_row"] < rows[1])
+            & (prepared["cell_col"] >= cols[0]) & (prepared["cell_col"] < cols[1]))
+    cell_x, cell_y = prepared["cell_x"][keep], prepared["cell_y"][keep]
+    gpu_km = nearest_distance_km(cell_x, cell_y, prepared["fac_x"], prepared["fac_y"])
+    cpu_km = brute_force_nearest(cell_x, cell_y,
+                                 prepared["fac_x"], prepared["fac_y"]) / np.float32(1000.0)
+    ok = bool(np.allclose(gpu_km, cpu_km, rtol=rtol))
+    print(f"non-square crop, rows {rows[0]}-{rows[1] - 1} x cols {cols[0]}-{cols[1] - 1} "
+          f"({rows[1] - rows[0]} x {cols[1] - cols[0]}), GPU tiled vs NumPy brute force: "
+          f"{'PASS' if ok else 'FAIL'} ({len(gpu_km):,} populated cells, "
+          f"max abs diff {np.abs(gpu_km - cpu_km).max() * 1000:.4f} m)")
+    return ok
+
+
 def check_histogram(distances_km, population, bin_width_km):
     """GPU histogram and scan against NumPy, plus the shares at 5/10/20 km."""
     from .histogram import (inclusive_scan_cuda, inclusive_scan_numpy,
@@ -173,6 +196,8 @@ def run_all(grid="1km", root=None, mclp=True):
         prepared = {key: data[key] for key in data.files}
     results = {}
     results["distances"], distances_km = check_distances(prepared)
+    if grid == "100m":
+        results["crop"] = check_crop(prepared)
     results["histogram"] = check_histogram(
         distances_km, prepared["cell_pop"].astype(np.float32),
         1.0 if grid == "1km" else 0.1)
